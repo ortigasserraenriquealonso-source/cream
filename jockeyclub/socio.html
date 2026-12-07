@@ -3074,14 +3074,14 @@ function wire(root){fadeImgs(root);$$('[data-go]',root).forEach(b=>{if(b._w)retu
 /* ---------------- views ---------------- */
 const hello=()=>{const h=JC.partes(NOW).getHours();return h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches'};
 const CARD=()=>`<div class="mcard tap" data-go="qr" data-in><i class="ring"></i><i class="shine"><i></i></i>
-  <div class="row"><img class="lg" src="img/jockey-club-logo-blanco.svg" alt="Jockey Club" decoding="async"><span class="chip ok">${I('check')}Al día</span></div>
+  <div class="row"><img class="lg" src="img/jockey-club-logo-blanco.png" alt="Jockey Club" decoding="async"><span class="chip ok">${I('check')}Al día</span></div>
   <div class="row"><div><div class="k">Socio titular · desde ${esc(ME.since)}</div><div class="nm">${esc(ME.name)}</div><div class="num">N.º ${esc(ME.code)}</div></div><span class="qrb">${I('qr')}</span></div></div>`;
 function nextBk(){return [...BK].filter(b=>b.start>NOW-36e5).sort((a,b)=>a.start-b.start)[0]}
 function until(d){const m=Math.round((d-NOW)/6e4);if(m<0)return'En curso';if(m<60)return`En ${m} min`;const h=Math.floor(m/60);if(h<24)return`En ${h} h ${m%60?m%60+' min':''}`;const dd=Math.round(h/24);return dd===1?'Mañana':`En ${dd} días`}
 const bkImg=b=>{if(b.kind==='evento'){const e=[...EV_ALL].find(e=>e.title===b.title);return e?e.img:'img/club.webp'}return b.sp&&SP[b.sp]&&SP[b.sp].img||'img/club.webp'};
 const VIEWS={
 home:()=>{const n=nextBk();return `
- <div class="ch"><button class="hublg" data-go="hub" aria-label="Volver al Hub del proyecto"><img src="img/jockey-club-logo.svg" alt="" style="height:24px;display:block" loading="eager" decoding="async"></button><div class="ct">Inicio</div>
+ <div class="ch"><button class="hublg" data-go="hub" aria-label="Volver al Hub del proyecto"><img src="img/jockey-club-logo.png" alt="" style="height:24px;display:block" loading="eager" decoding="async"></button><div class="ct">Inicio</div>
    <button class="ib" data-go="notifs">${I('bell')}<i class="dot"></i></button><button class="ib" data-go="profile" style="padding:0;overflow:hidden"><img src="${esc(ME.img)}" style="width:100%;height:100%;object-fit:cover" alt="" decoding="async"></button></div>
  <p class="sub" data-in style="margin-top:14px">${hello()},</p><h1 class="lt" data-in>${esc(ME.first)}</h1>
  ${CARD()}
@@ -3364,7 +3364,7 @@ function burst(el){if(RM)return;const c=$('.okk',el);for(let i=0;i<18;i++){const
 /* QR modal */
 let qrTimer=null;
 function openQR(){if($('.qrm')||navModal)return;hap(10);let who=0,left=30;const m=document.createElement('div');m.className='qrm';
- m.innerHTML=`<div class="top"><img class="lg" src="img/jockey-club-logo-blanco.svg" alt="" decoding="async"><button class="ib" id="qx">${I('x')}</button></div>
+ m.innerHTML=`<div class="top"><img class="lg" src="img/jockey-club-logo-blanco.png" alt="" decoding="async"><button class="ib" id="qx">${I('x')}</button></div>
   <h2>Mi pase</h2><p class="who" id="qw">${esc(ME.name)} · Socio titular</p>
   <div class="qcard"><div id="qq"></div>
    <div class="ft"><div><small>N.º de socio</small><b id="qn">${esc(ME.code)}</b></div><div class="cdn"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="#EEE7E0" stroke-width="4"/><circle id="qc" cx="22" cy="22" r="19" fill="none" stroke="#8DC540" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg><span id="qs">30</span></div></div></div>
