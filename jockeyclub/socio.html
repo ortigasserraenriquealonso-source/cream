@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F7F6F2">
-<meta name="robots" content="noindex, nofollow">
 <title>Jockey Club · Portal del Socio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -174,7 +174,21 @@ svg:not([width]){width:20px;height:20px}
 .t-parrilla{background:var(--parri);color:var(--parri3)}.t-parrilla .tag{background:var(--parri2)}
 .t-evento{background:var(--evento);color:var(--evento3)}.t-evento .tag{background:var(--evento2)}
 .t-salon{background:var(--evento);color:var(--evento3)}.t-salon .tag{background:var(--evento2)}
-.t-clase{background:var(--clase);color:var(--clase3)}.t-clase .tag{background:var(--clase2)}
+.t-clase,.t-piscina{background:var(--clase);color:var(--clase3)}.t-clase .tag,.t-piscina .tag{background:var(--clase2)}
+.bk .cd .tag.falta{background:#FCE3D6;color:#9A3B12;margin-left:6px}.bk .cd .tag.listo{background:#fff;margin-left:6px}.bk .cd.vencida{opacity:.62}
+/* estado del pago y de la garantía en una reserva */
+.estado{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;background:rgba(255,255,255,.86);border-radius:20px;padding:14px;margin-top:10px;color:var(--ink)}
+.estado .ei{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center}.estado .ei svg{width:19px;height:19px}
+.estado>div{flex:1;min-width:0}.estado b{display:block;font-size:15px;line-height:1.3}.estado p{font-size:13px;color:#5d554d;margin-top:3px;line-height:1.4}
+.estado .pill{width:100%}
+.estado.ok .ei{background:#DDF3B5;color:#2F6A08}.estado.warn .ei,.estado.bad .ei{background:#FCE3D6;color:#9A3B12}.estado.info .ei{background:#DCEBF8;color:#1F5A8A}
+/* horarios por tramo de tarifa */
+.slots h6{grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--mut);margin:6px 2px 0}.slots h6:first-child{margin-top:0}
+.slots button small{display:block;font-size:12px;font-weight:600;opacity:.7;line-height:1.2}
+.slots .esp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 18px;text-align:left}.slots .esp>span:last-child{text-align:right}
+.rule[hidden]{display:none}
+/* comunicados del club */
+.com{width:100%;text-align:left;margin-top:10px}.com p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.com small{display:block;font-size:12px;color:#6d6252;margin-top:4px;font-weight:600}
 .empty{text-align:center;padding:50px 20px;color:var(--mut)}
 .empty b{display:block;font:800 20px Archivo;color:var(--ink);margin-bottom:6px}
 /* detail */
@@ -2774,18 +2788,60 @@ const sumarDias=(o,d=new Date())=>new Date(+inicio(d)+o*864e5);
 const horaEn=(d,h,m=0)=>new Date(+inicio(d)+h*36e5+m*6e4);
 const partes=(d=new Date())=>{const x=new Date(+new Date(d)-5*36e5);return{getFullYear:()=>x.getUTCFullYear(),getMonth:()=>x.getUTCMonth(),getDate:()=>x.getUTCDate(),getDay:()=>x.getUTCDay(),getHours:()=>x.getUTCHours(),getMinutes:()=>x.getUTCMinutes()}};
 const anticipacion=(sp,d,now=Date.now())=>sp==='salon'?fecha(d)>=fecha(sumarDias(7,now)):+new Date(d)-now>=48*36e5;
-const COLS=['reservas','pases','consumos','mensajes','ingresos','pagos','chat'];
+const COLS=['reservas','pases','consumos','mensajes','ingresos','pagos','chat','tarifas','comunicados','movimientos','activos','cargas'];
+/* ---- tarifas del club (las edita Gestión › Tarifas; rigen en el portal del socio y en recepción) ----
+   Canchas: sin costo de 07:00 a 18:59; tarifa por hora desde las 19:00 (NOCTURNA). Piscina temperada: tarifa todo el día.
+   Espacios sociales: alquiler a cualquier hora + garantía que cubre complementos y se devuelve tras verificar. */
+const NOCTURNA=19;
+const TARIFAS_BASE={
+ tenis:{n:'Tenis',grupo:'cancha',precio:35},padel:{n:'Pádel',grupo:'cancha',precio:50},fronton:{n:'Frontón',grupo:'cancha',precio:25},
+ futbol:{n:'Fútbol 7',grupo:'cancha',precio:120},coliseo:{n:'Coliseo (básquet y vóley)',grupo:'cancha',precio:40},
+ piscina:{n:'Piscina temperada · carril',grupo:'piscina',precio:15},
+ parrilla:{n:'Parrillas 1 a 6',grupo:'espacio',precio:180,garantia:100},
+ 'salon-principal':{n:'Salón principal',grupo:'espacio',precio:900,garantia:300},
+ 'salon-terraza':{n:'Salón terraza',grupo:'espacio',precio:600,garantia:250},
+ 'salon-jardin':{n:'Salón jardín',grupo:'espacio',precio:500,garantia:200}};
+/* tarifas vigentes: base + el último cambio guardado en la colección «tarifas» ({id:clave,precio,garantia,por,at}) */
+const tarifas=()=>{const o={};for(const k in TARIFAS_BASE)o[k]=Object.assign({clave:k},TARIFAS_BASE[k]);
+ (cache.tarifas||[]).slice().sort((a,b)=>(a.at||0)-(b.at||0)).forEach(r=>{const k=r.clave||r.id;if(o[k]){if(r.precio!=null)o[k].precio=Number(r.precio);if(r.garantia!=null)o[k].garantia=Number(r.garantia);o[k].por=r.por;o[k].at=r.at}});return o};
+/* precio por hora (canchas, piscina) o por alquiler (espacios) que corresponde a esa hora de inicio */
+const tarifaDe=(clave,inicio)=>{const t=tarifas()[clave];if(!t)return 0;if(t.grupo==='cancha'&&inicio&&partes(inicio).getHours()<NOCTURNA)return 0;return t.precio};
+/* ---- reglas de reserva (las comparten el portal del socio y recepción) ----
+   Reserva: precio = alquiler (sin invitados ni garantía) · total = precio + entradas de invitados.
+   Con precio y sin pagar vence sola: el día anterior a las 6:00 p. m.; si para eso faltan menos de 2 horas,
+   hay 2 horas desde que se reserva (nunca más allá de la hora de inicio). Los eventos no vencen. */
+const INVITADO=20;
+const centimos=n=>Math.round(n*100)/100;
+const claveTarifa=r=>{if(!r)return'';if(r.sp!=='salon')return r.sp||'';const t=(r.title||'').toLowerCase();return t.includes('terraza')?'salon-terraza':t.includes('jard')?'salon-jardin':'salon-principal'};
+/* importe de un turno: espacios, alquiler fijo; piscina, por hora; canchas, solo los minutos desde las 19:00 */
+const precioDe=(clave,ini,dur=60)=>{const t=tarifas()[clave];if(!t)return 0;if(t.grupo==='espacio')return t.precio;
+ if(t.grupo==='piscina')return centimos(t.precio*dur/60);
+ const p=partes(ini),a=p.getHours()*60+p.getMinutes();return centimos(t.precio*Math.max(0,a+dur-Math.max(a,NOCTURNA*60))/60)};
+const venceDe=(ini,ahora=Date.now())=>{const s=+new Date(ini);let v=+horaEn(sumarDias(-1,s),18);if(v<ahora+2*36e5)v=Math.min(ahora+2*36e5,s);return new Date(v).toISOString()};
+const estaVencida=(r,ahora=Date.now())=>!!r&&r.estado!=='cancelada'&&(r.estado==='vencida'||(r.pagado===false&&!r.llego&&Number(r.precio)>0&&!!r.venceAt&&+new Date(r.venceAt)<ahora));
+/* 'vencida' | 'pendiente' | 'pagado' | 'gratis'; las reservas antiguas sin estos campos se leen por «pago» y «total» */
+const estadoPago=r=>{if(estaVencida(r))return'vencida';if(r.pagado===false||(r.pagado===undefined&&r.pago==='Pendiente'))return'pendiente';return Number(r.precio)||Number(r.total)?'pagado':'gratis'};
+const saldo=r=>estadoPago(r)!=='pendiente'?0:r.precio!=null?centimos(Number(r.precio)+(r.guests||[]).filter(g=>!g.paid).length*INVITADO):Number(r.total||0);
+const garantiaAbierta=r=>Number(r.garantia)>0&&(r.garantiaEstado==='entregada'||(r.garantiaEstado==='pendiente'&&r.estado!=='cancelada'&&!estaVencida(r)));
+const horaTxt=d=>{const p=partes(d),h=p.getHours();return((h%12)||12)+':'+String(p.getMinutes()).padStart(2,'0')+(h<12?' a. m.':' p. m.')};
+/* «hoy a las 6:00 p. m.», «mañana a las …», «el jueves 10/12 a las …» */
+const limiteTxt=(v,hora=horaTxt)=>{const f=fecha(v),p=partes(v),dd=n=>String(n).padStart(2,'0');
+ return(f===fecha()?'hoy':f===fecha(sumarDias(1))?'mañana':'el '+['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][p.getDay()]+' '+dd(p.getDate())+'/'+dd(p.getMonth()+1))+' a las '+hora(v)};
+/* «antes del jueves…», «antes de mañana…» */
+const antesDe=(v,hora)=>{const t=limiteTxt(v,hora);return t.startsWith('el ')?'antes del '+t.slice(3):'antes de '+t};
+const marcar=r=>r.estado!=='vencida'&&estaVencida(r)?Object.assign({},r,{estado:'vencida'}):r;
+const leer=(c,a)=>c==='reservas'?a.map(marcar):a;
 const SOCIOS=[
- {code:'1424',name:'Carlos Paredes',rol:'Titular',fam:'1424',img:'img/av-1.webp',cuota:'ok',credito:true,tel:'987 654 321',desde:2009},
- {code:'1424A',name:'María Paredes',rol:'Cónyuge',fam:'1424',img:'img/av-2.webp',cuota:'ok',credito:true,tel:'987 654 322',desde:2009},
- {code:'1424B',name:'Mateo Paredes',rol:'Hijo',fam:'1424',img:'img/av-3.webp',cuota:'ok',credito:false,tel:'',desde:2014},
- {code:'2210',name:'Rosa Vílchez',rol:'Titular',fam:'2210',cuota:'ok',credito:false,tel:'956 112 908',desde:2001},
- {code:'1875',name:'Jorge Castillo',rol:'Titular',fam:'1875',cuota:'debe',debeMeses:2,credito:true,tel:'944 230 117',desde:1998},
- {code:'3044',name:'Patricia León',rol:'Titular',fam:'3044',cuota:'ok',credito:false,tel:'979 441 230',desde:2016},
- {code:'2588',name:'Miguel Ángel Ruiz',rol:'Titular',fam:'2588',cuota:'ok',credito:true,tel:'965 778 120',desde:2005},
- {code:'1209',name:'Fernando Seminario',rol:'Titular',fam:'1209',cuota:'debe',debeMeses:1,credito:false,tel:'948 300 515',desde:1993},
- {code:'3310',name:'Diego Ruiz',rol:'Titular',fam:'3310',img:'img/av-4.webp',cuota:'ok',credito:false,tel:'912 008 431',desde:2019},
- {code:'2777',name:'Lucía Gonzales',rol:'Titular',fam:'2777',cuota:'ok',credito:false,tel:'987 300 222',desde:2012},
+ {code:'1424',name:'Carlos Paredes',rol:'Titular',fam:'1424',img:'img/av-1.webp',cuota:'ok',tel:'987 654 321',desde:2009},
+ {code:'1424A',name:'María Paredes',rol:'Cónyuge',fam:'1424',img:'img/av-2.webp',cuota:'ok',tel:'987 654 322',desde:2009},
+ {code:'1424B',name:'Mateo Paredes',rol:'Hijo',fam:'1424',img:'img/av-3.webp',cuota:'ok',tel:'',desde:2014},
+ {code:'2210',name:'Rosa Vílchez',rol:'Titular',fam:'2210',cuota:'ok',tel:'956 112 908',desde:2001},
+ {code:'1875',name:'Jorge Castillo',rol:'Titular',fam:'1875',cuota:'debe',debeMeses:2,tel:'944 230 117',desde:1998},
+ {code:'3044',name:'Patricia León',rol:'Titular',fam:'3044',cuota:'ok',tel:'979 441 230',desde:2016},
+ {code:'2588',name:'Miguel Ángel Ruiz',rol:'Titular',fam:'2588',cuota:'ok',tel:'965 778 120',desde:2005},
+ {code:'1209',name:'Fernando Seminario',rol:'Titular',fam:'1209',cuota:'debe',debeMeses:1,tel:'948 300 515',desde:1993},
+ {code:'3310',name:'Diego Ruiz',rol:'Titular',fam:'3310',img:'img/av-4.webp',cuota:'ok',tel:'912 008 431',desde:2019},
+ {code:'2777',name:'Lucía Gonzales',rol:'Titular',fam:'2777',cuota:'ok',tel:'987 300 222',desde:2012},
 ];
 const socio=code=>{const s=SOCIOS.find(s=>s.code===String(code||'').toUpperCase().trim());if(!s)return s;
  const pagos=all('pagos').filter(p=>p.code===s.fam&&p.tipo==='cuota'&&p.estado==='registrado');
@@ -2801,19 +2857,23 @@ const TALLERES=[
 function seed(){const d=(o,h,m=0)=>horaEn(sumarDias(o),h,m).toISOString();
  const F=(y,mo,da,h)=>horaEn(new Date(Date.UTC(y,mo,da,17)),h).toISOString();const now=Date.now();
  const day=o=>fecha(sumarDias(o));
+ /* v: fija cuándo vence cada reserva con tarifa */
+ const v=r=>r.precio>0?Object.assign(r,{venceAt:venceDe(r.start,r.creado)}):r;
  return{
  reservas:[
-  {id:'r1',code:'1424',name:'Carlos Paredes',kind:'cancha',sp:'tenis',title:'Tenis · Cancha 3',start:d(0,18),dur:60,where:'Canchas de arcilla',people:[{n:'Diego Ruiz',img:'img/av-4.webp'}],guests:[],via:'app',pago:'Yape',total:20,estado:'ok',creado:now-864e5},
-  {id:'r2',code:'1424',name:'Carlos Paredes',kind:'parrilla',sp:'parrilla',title:'Parrilla 4',start:d(1,12,30),dur:240,where:'Zona piscina recreativa',people:[{n:'María Paredes',img:'img/av-2.webp'}],guests:[{n:'Lucía Torres',p:'987 112 340',paid:true},{n:'Andrés Vega',p:'956 448 201',paid:true},{n:'Sofía Díaz',p:'912 305 778',paid:false}],via:'app',pago:'Plin',total:90,estado:'ok',creado:now-2*864e5},
+  {id:'r1',code:'1424',name:'Carlos Paredes',kind:'cancha',sp:'tenis',title:'Tenis · Cancha 3',start:d(0,18),dur:60,where:'Canchas de arcilla',people:[{n:'Diego Ruiz',img:'img/av-4.webp'}],guests:[],via:'app',pago:'Sin costo',precio:0,pagado:true,total:0,estado:'ok',creado:now-864e5},
+  {id:'r2',code:'1424',name:'Carlos Paredes',kind:'parrilla',sp:'parrilla',title:'Parrilla 4',start:d(1,12,30),dur:240,where:'Zona piscina recreativa',people:[{n:'María Paredes',img:'img/av-2.webp'}],guests:[{n:'Lucía Torres',p:'987 112 340',paid:true},{n:'Andrés Vega',p:'956 448 201',paid:true},{n:'Sofía Díaz',p:'912 305 778',paid:false}],via:'app',pago:'Plin',precio:180,pagado:true,total:220,garantia:100,garantiaEstado:'entregada',garantiaPago:'Efectivo',garantiaPor:'Rosa Díaz',garantiaAt:now-864e5,estado:'ok',creado:now-2*864e5},
   {id:'r4',code:'1424',name:'Carlos Paredes',kind:'evento',title:'Navidad del niño socio',start:F(2026,11,20,16),dur:240,where:'Coliseo',tickets:2,people:[{n:'Mateo Paredes',img:'img/av-3.webp'}],guests:[],via:'app',pago:'Gratis',total:0,estado:'ok',creado:now-4*864e5},
   {id:'r5',code:'1424',name:'Carlos Paredes',kind:'evento',title:'Fiesta de Año Nuevo 2027',start:F(2026,11,31,21),dur:360,where:'Terraza y piscina',tickets:4,people:[{n:'María Paredes',img:'img/av-2.webp'}],guests:[{n:'Lucía Torres',p:'987 112 340',paid:true},{n:'Andrés Vega',p:'956 448 201',paid:true}],via:'app',pago:'Yape',total:560,estado:'ok',creado:now-5*864e5},
-  {id:'r6',code:'2210',name:'Rosa Vílchez',kind:'cancha',sp:'padel',title:'Pádel · Cancha 1',start:d(0,19),dur:90,where:'Zona de pádel',people:[],guests:[],via:'app',pago:'Plin',total:60,estado:'ok',creado:now-6e6},
-  {id:'r7',code:'1875',name:'Jorge Castillo',kind:'cancha',sp:'fronton',title:'Frontón 1',start:d(0,17),dur:60,where:'Frontones techados',people:[],guests:[{n:'Kevin Ramos',p:'944 100 230',paid:true}],via:'recepción',pago:'Efectivo',total:35,estado:'ok',creado:now-9e6},
-  {id:'r8',code:'3044',name:'Patricia León',kind:'parrilla',sp:'parrilla',title:'Parrilla 2',start:d(0,13),dur:300,where:'Zona piscina recreativa',people:[],guests:[{n:'Carla Mena',p:'987 450 111',paid:true},{n:'Óscar Mena',p:'987 450 112',paid:true}],via:'app',pago:'Yape',total:90,estado:'ok',llego:true,creado:now-2*864e5},
-  {id:'r9',code:'2588',name:'Miguel Ángel Ruiz',kind:'cancha',sp:'tenis',title:'Tenis · Cancha 1',start:d(0,8),dur:60,where:'Canchas de arcilla',people:[],guests:[],via:'app',pago:'Yape',total:20,estado:'ok',llego:true,creado:now-864e5},
-  {id:'r10',code:'2777',name:'Lucía Gonzales',kind:'cancha',sp:'futbol',title:'Fútbol 7 · Campo',start:d(1,20),dur:90,where:'Campo de grass',people:[],guests:[],via:'app',pago:'Plin',total:120,estado:'ok',creado:now-5e6},
-  {id:'r11',code:'1209',name:'Fernando Seminario',kind:'salon',sp:'salon',title:'Salón terraza',start:d(9,12),dur:480,where:'Salones del club',people:[],guests:[],via:'recepción',pago:'Efectivo',total:600,estado:'ok',creado:now-3*864e5},
- ],
+  {id:'r6',code:'2210',name:'Rosa Vílchez',kind:'cancha',sp:'padel',title:'Pádel · Cancha 1',start:d(0,19),dur:90,where:'Zona de pádel',people:[],guests:[],via:'app',pago:'Plin',precio:75,pagado:true,total:75,estado:'ok',creado:now-6e6},
+  {id:'r7',code:'1875',name:'Jorge Castillo',kind:'cancha',sp:'fronton',title:'Frontón 1',start:d(0,17),dur:60,where:'Frontones techados',people:[],guests:[{n:'Kevin Ramos',p:'944 100 230',paid:true}],via:'recepción',pago:'Efectivo',precio:0,pagado:true,total:20,estado:'ok',creado:now-9e6},
+  {id:'r8',code:'3044',name:'Patricia León',kind:'parrilla',sp:'parrilla',title:'Parrilla 2',start:d(0,13),dur:300,where:'Zona piscina recreativa',people:[],guests:[{n:'Carla Mena',p:'987 450 111',paid:true},{n:'Óscar Mena',p:'987 450 112',paid:true}],via:'app',pago:'Yape',precio:180,pagado:true,total:220,garantia:100,garantiaEstado:'entregada',garantiaPago:'Yape',garantiaPor:'Rosa Díaz',garantiaAt:now-864e5,estado:'ok',llego:true,creado:now-2*864e5},
+  {id:'r9',code:'2588',name:'Miguel Ángel Ruiz',kind:'cancha',sp:'tenis',title:'Tenis · Cancha 1',start:d(0,8),dur:60,where:'Canchas de arcilla',people:[],guests:[],via:'app',pago:'Sin costo',precio:0,pagado:true,total:0,estado:'ok',llego:true,creado:now-864e5},
+  {id:'r10',code:'2777',name:'Lucía Gonzales',kind:'cancha',sp:'futbol',title:'Fútbol 7 · Campo',start:d(1,20),dur:90,where:'Campo de grass',people:[],guests:[],via:'app',pago:'Plin',precio:180,pagado:true,total:180,estado:'ok',creado:now-5e6},
+  {id:'r11',code:'1209',name:'Fernando Seminario',kind:'salon',sp:'salon',title:'Salón terraza',start:d(9,12),dur:480,where:'Salones del club',people:[],guests:[],via:'recepción',pago:'Pendiente',precio:600,pagado:false,total:600,garantia:250,garantiaEstado:'pendiente',estado:'ok',creado:now-3*864e5},
+  {id:'r12',code:'1424',name:'Carlos Paredes',kind:'cancha',sp:'padel',title:'Pádel · Cancha 2',start:d(3,19),dur:60,where:'Zona de pádel',people:[],guests:[],via:'app',pago:'Pendiente',precio:50,pagado:false,total:50,estado:'ok',creado:now-36e5},
+  {id:'r13',code:'2588',name:'Miguel Ángel Ruiz',kind:'parrilla',sp:'parrilla',title:'Parrilla 3',start:d(-2,13),dur:300,where:'Zona piscina recreativa',people:[],guests:[],via:'recepción',pago:'Efectivo',precio:180,pagado:true,total:180,garantia:100,garantiaEstado:'retenida',garantiaPago:'Efectivo',garantiaPor:'Rosa Díaz',garantiaAt:now-3*864e5,retenido:30,motivoRetencion:'Faltó una rejilla de la parrilla',verificadoPor:'Rosa Díaz',verificadoAt:Date.parse(d(-2,18,30)),estado:'ok',llego:true,creado:now-6*864e5},
+ ].map(v),
  pases:[
   {id:'p1',n:'Lucía Torres',p:'987 112 340',host:'1424',hostName:'Carlos Paredes',dia:day(1),motivo:'Parrilla 4',paid:true,pago:'Plin',used:false,creado:now-2*864e5},
   {id:'p2',n:'Andrés Vega',p:'956 448 201',host:'1424',hostName:'Carlos Paredes',dia:day(1),motivo:'Parrilla 4',paid:true,pago:'Plin',used:false,creado:now-2*864e5},
@@ -2823,29 +2883,28 @@ function seed(){const d=(o,h,m=0)=>horaEn(sumarDias(o),h,m).toISOString();
   {id:'p6',n:'Óscar Mena',p:'987 450 112',host:'3044',hostName:'Patricia León',dia:day(0),motivo:'Parrilla 2',paid:true,pago:'Yape',used:false,creado:now-2*864e5},
   {id:'p7',n:'Valeria Díaz',p:'956 700 341',host:'2210',hostName:'Rosa Vílchez',dia:day(0),motivo:'Pase de invitado',paid:true,pago:'Yape',used:false,creado:now-4e6},
  ],
- consumos:[
-  {id:'c1',code:'1424',name:'Carlos Paredes',t:'Mesa 12 · Almuerzo',items:'Lomo saltado, 2 chicha morada',total:42,paid:false,at:d(0,13,40),por:'Carmen'},
-  {id:'c2',code:'1424',name:'Carlos Paredes',t:'Mesa 5 · Cena',items:'Ceviche mixto, Inca Kola 1 L',total:31.5,paid:false,at:d(-4,20,10),por:'Carmen'},
-  {id:'c3',code:'1424',name:'Carlos Paredes',t:'Barra · Desayuno',items:'Café americano, sándwich triple',total:13,paid:false,at:d(-7,9,30),por:'Carmen'},
-  {id:'c4',code:'2588',name:'Miguel Ángel Ruiz',t:'Mesa 3 · Almuerzo',items:'Ají de gallina, limonada',total:25,paid:false,at:d(-1,13,15),por:'Carmen'},
-  {id:'c5',code:'2588',name:'Miguel Ángel Ruiz',t:'Barra',items:'2 cervezas',total:18,paid:false,at:d(-2,19,0),por:'Carmen'},
-  {id:'c6',code:'1875',name:'Jorge Castillo',t:'Mesa 8 · Almuerzo',items:'Arroz con pato, chicha, postre',total:64,paid:false,at:d(-9,14,0),por:'Carmen'},
- ],
+ consumos:[],
  mensajes:[
   {id:'m1',de:'Rosa Díaz',deArea:'Recepción',para:'Mantenimiento',que:'Falta luz o agua',donde:'Canchas de tenis',urg:'hoy',txt:'Se quemó un reflector de la cancha 2.',estado:'nuevo',at:now-36e5},
   {id:'m2',de:'Julio Sánchez',deArea:'Portería',para:'Limpieza',que:'Hace falta limpiar',donde:'Baños',urg:'ahora',txt:'Baños de la piscina recreativa.',estado:'nuevo',at:now-12e5},
-  {id:'m3',de:'Carmen Ruiz',deArea:'Comedor',para:'Recepción',que:'Un socio necesita ayuda',donde:'Comedor',urg:'puede',txt:'El socio 2588 pregunta por el taller de natación.',estado:'nuevo',at:now-54e5},
+  {id:'m3',de:'Luis Torres',deArea:'Mantenimiento',para:'Recepción',que:'Un socio necesita ayuda',donde:'Piscina recreativa',urg:'puede',txt:'El socio 2588 pregunta por el taller de natación.',estado:'nuevo',at:now-54e5},
   {id:'m4',de:'Rosa Díaz',deArea:'Recepción',para:'Administración',que:'Revisar un pago o cuota',donde:'Recepción',urg:'hoy',txt:'Revisar cuota del socio 1209, dice que ya pagó.',estado:'nuevo',at:now-72e5},
  ],
  chat:[
   {id:'ch1',de:'Ana Vega',deArea:'Administración',txt:'Buenos días a todos. Hoy hay dos parrillas grandes en la zona de la piscina, estemos atentos.',at:now-108e5},
-  {id:'ch2',de:'Carmen Ruiz',deArea:'Comedor',txt:'Entendido, Ana. El menú del día ya está listo.',at:now-105e5},
+  {id:'ch2',de:'Luis Torres',deArea:'Mantenimiento',txt:'Entendido, Ana. Los reflectores de tenis ya están revisados.',at:now-105e5},
   {id:'ch3',de:'Luis Torres',deArea:'Mantenimiento',txt:'Rosa, el reflector de la cancha 2 lo reviso después del almuerzo.',at:now-30e5},
   {id:'ch4',de:'Rosa Díaz',deArea:'Recepción',txt:'Gracias, Luis. Hay una reserva a las 6 de la tarde en esa cancha.',at:now-29e5},
   {id:'ch5',de:'Pilar Quispe',deArea:'Limpieza',txt:'Ya voy a los baños de la piscina.',at:now-9e5},
   {id:'ch6',de:'Julio Sánchez',deArea:'Portería',txt:'Llegó la familia León para la parrilla 2. Ya pasaron.',at:now-36e4},
  ],
- ingresos:[],pagos:[]}}
+ ingresos:[],pagos:[],
+ /* comunicados de ejemplo: así el portal y la gerencia los ven desde el inicio */
+ comunicados:(()=>{const hace=(o,h,m)=>horaEn(sumarDias(-o),h,m).getTime(),corto=o=>day(o).split('-').reverse().slice(0,2).join('/');
+  const ej=(id,tipo,titulo,texto,hasta,at)=>({id,tipo,titulo,texto,destino:'socios',vigenteHasta:day(hasta),estado:'publicado',creado:at,creadoPor:'Andrea Flores',historial:[{accion:'publicó',por:'Andrea Flores',porPerfil:'marketing',at}],por:'Andrea Flores',porPerfil:'marketing',at});
+  return[ej('com-piscina','Comunicado','Mantenimiento de la piscina temperada',`Cerrará del ${corto(7)} al ${corto(9)} para revisar el sistema de filtrado.`,9,hace(1,9,15)),
+   ej('com-tenis','Deportes','Campeonato interno de tenis',`Categorías A y B. Inscripciones en administración hasta el ${corto(12)}.`,20,hace(3,16,5)),
+   ej('com-natacion','Academia','Natación para adultos','Martes y jueves a las 7:00 a. m. Consulta los cupos en administración.',45,hace(6,11,40))]})()}}
 /* ---- almacenamiento ---- */
 let db=null,mode='local';const listeners={};const cache={};
 const LS='jockey-demo-';
@@ -2853,7 +2912,7 @@ const lget=c=>{try{return JSON.parse(localStorage.getItem(LS+c)||'null')}catch(e
 const lput=(c,a)=>{localStorage.setItem(LS+c,JSON.stringify(a));emit(c)};
 let bc=null;try{bc=new BroadcastChannel('jockey-demo');bc.onmessage=e=>emitLocal(e.data)}catch(e){}
 addEventListener('storage',e=>{if(e.key&&e.key.startsWith(LS))emitLocal(e.key.slice(LS.length))});
-function emitLocal(c){cache[c]=lget(c)||[];(listeners[c]||[]).forEach(f=>f(cache[c]))}
+function emitLocal(c){cache[c]=leer(c,lget(c)||[]);(listeners[c]||[]).forEach(f=>f(cache[c]))}
 function emit(c){emitLocal(c);try{bc&&bc.postMessage(c)}catch(e){}}
 let ready;const readyP=new Promise(r=>ready=r);
 async function init(){
@@ -2862,8 +2921,11 @@ async function init(){
  ready(mode);return mode}
 function watch(c,cb){(listeners[c]=listeners[c]||[]).push(cb);
  readyP.then(()=>{if(mode==='live'){let t=setTimeout(()=>cb(cache[c]||[],'slow'),10000);
-   db.collection(c).onSnapshot(s=>{clearTimeout(t);cache[c]=s.docs.map(d=>Object.assign({id:d.id},d.data()));cb(cache[c])},e=>{clearTimeout(t);cb(cache[c]||[],'error')})}
-  else{cache[c]=lget(c)||[];cb(cache[c])}})}
+   db.collection(c).onSnapshot(s=>{clearTimeout(t);cache[c]=leer(c,s.docs.map(d=>Object.assign({id:d.id},d.data())));cb(cache[c])},e=>{clearTimeout(t);cb(cache[c]||[],'error')})}
+  else{cache[c]=leer(c,lget(c)||[]);cb(cache[c])}})}
+// Sin servidor: cada tanto (y al volver a la pestaña) las reservas que pasaron su hora límite se marcan vencidas y se repinta.
+function revisarVencidas(){const a=cache.reservas;if(!a||!a.some(r=>r.estado!=='vencida'&&estaVencida(r)))return;cache.reservas=a.map(marcar);(listeners.reservas||[]).forEach(f=>f(cache.reservas))}
+setInterval(revisarVencidas,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarVencidas()});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // G8: en modo local, cada escritura es una transacción de IndexedDB sobre la colección completa.
 // IndexedDB ordena las transacciones entre pestañas y siempre ve el último dato; localStorage queda
@@ -2883,7 +2945,7 @@ function localWrite(c,fn){
    tx.oncomplete=()=>{if(changed)emit(c);resolve()};tx.onabort=tx.onerror=()=>reject(err||tx.error)})})}
 // Reemplaza la colección completa (semilla o reinicio de la demo) también en IndexedDB.
 function localSet(c,a){return localWrite(c,()=>a)}
-function overlaps(r,q){if(!q.sp||r.sp!==q.sp||r.estado==='cancelada')return false;
+function overlaps(r,q){if(!q.sp||r.sp!==q.sp||r.estado==='cancelada'||estaVencida(r))return false;
  if(['parrilla','salon'].includes(q.sp)&&q.title&&r.title!==q.title)return false;
  const a=+new Date(r.start),b=+new Date(q.start);return a<b+q.dur*60000&&b<a+(r.dur||60)*60000}
 function occupied(q,rows=all('reservas')){return rows.some(r=>r.id!==q.id&&overlaps(r,q))}
@@ -2897,6 +2959,25 @@ async function add(c,obj){await readyP;const id=obj.id||uid();const row=Object.a
 async function update(c,id,patch){await readyP;
  if(mode==='live'){const ref=db.doc(c+'/'+id);if(patch.paymentId){const prev=all(c).find(x=>x.id===id)||{};if((prev.appliedPayments||[]).includes(patch.paymentId))return;patch=Object.assign({},patch,{appliedPayments:[...(prev.appliedPayments||[]),patch.paymentId]})}await ref.update(JSON.parse(JSON.stringify(patch)))}
  else await localWrite(c,a=>{const i=a.findIndex(x=>x.id===id);if(i<0)return null;let pt=patch;if(pt.paymentId){if((a[i].appliedPayments||[]).includes(pt.paymentId))return null;pt=Object.assign({},pt,{appliedPayments:[...(a[i].appliedPayments||[]),pt.paymentId]})}a[i]=Object.assign({},a[i],pt);return a})}
+/* Cobra una reserva pendiente (en el portal o en caja). La comprobación y el cambio van en la misma transacción:
+   si ya se pagó, se canceló o venció, no se cobra. Repetir con el mismo paymentId no cobra dos veces. */
+async function cobrarReserva(id,o={}){await readyP;const pid=o.paymentId||uid();const filas=c=>mode==='live'?all(c):(lget(c)||[]);let antes=null,repetido=false;
+ const cambio=row=>{if((row.appliedPayments||[]).includes(pid)){repetido=true;return null}
+  if(row.estado==='cancelada')throw new Error('Esa reserva está cancelada.');
+  if(estaVencida(row))throw new Error('El plazo para pagar venció y el horario se liberó. Haz una nueva reserva.');
+  if(estadoPago(row)!=='pendiente')throw new Error('Esta reserva ya está pagada.');
+  antes=row;const guests=(row.guests||[]).map(g=>Object.assign({},g,{paid:true}));
+  return Object.assign({pagado:true,pago:o.metodo,pagadoAt:Date.now(),cobradoPor:o.por||null,guests,appliedPayments:[...(row.appliedPayments||[]),pid]},row.precio!=null?{total:centimos(Number(row.precio)+guests.length*INVITADO)}:{})};
+ if(mode==='live'){const row=all('reservas').find(x=>x.id===id);if(!row)throw new Error('No encontré esa reserva.');const pt=cambio(row);if(pt)await db.doc('reservas/'+id).update(JSON.parse(JSON.stringify(pt)))}
+ else{let hay=false;await localWrite('reservas',a=>{const i=a.findIndex(x=>x.id===id);if(i<0)return null;hay=true;const pt=cambio(a[i]);if(!pt)return null;a[i]=Object.assign({},a[i],pt);return a});if(!hay)throw new Error('No encontré esa reserva.')}
+ if(repetido||!antes)return{monto:0,repetido:true};
+ const monto=saldo(antes),dia=fecha(antes.start);
+ for(const p of filas('pases').filter(p=>!p.paid&&p.host===antes.code&&p.dia===dia&&p.motivo===antes.title))await update('pases',p.id,{paid:true,pago:o.metodo});
+ // «sinRegistro»: el comprobante nuevo lo guarda quien llama (la hoja de pago del portal)
+ const viejo=filas('pagos').find(p=>p.id===antes.paymentId&&p.estado==='pendiente');
+ if(viejo)await update('pagos',viejo.id,o.sinRegistro?{estado:'reemplazado'}:{estado:'registrado',method:o.metodo,total:monto,at:Date.now()});
+ else if(!o.sinRegistro)await add('pagos',{id:pid+'c',paymentId:pid,code:antes.code,tipo:'reserva',total:monto,method:o.metodo,at:Date.now(),estado:'registrado',reservaId:id});
+ return{monto,repetido:false}}
 async function resetDemo(){await readyP;const s=seed();
  if(mode==='live'){for(const c of COLS){const snap=await db.collection(c).get();for(const d of snap.docs){await db.doc(c+'/'+d.id).delete()}
    for(const r of s[c]){const b=Object.assign({},r);delete b.id;await db.collection(c).doc(r.id).set(b)}}}
@@ -2924,7 +3005,7 @@ function syncKids(a,b){const keep=x=>x.nodeType===1&&x.classList.contains('rip')
   if(o.isEqualNode(n))return;syncAttrs(o,n);if(o.hasAttribute('data-own'))return;if(o.tagName!=='TEXTAREA')syncKids(o,n);else if(o.defaultValue!==n.defaultValue)o.defaultValue=n.defaultValue});
  for(let i=bn.length;i<an.length;i++)an[i].remove()}
 function patch(root,html){const t=document.createElement('template');t.innerHTML=html;syncKids(root,t.content)}
-return{fecha,inicio,sumarDias,horaEn,partes,anticipacion,init,watch,add,update,all,occupied,exampleTaken,resetDemo,patch,SOCIOS,socio,TALLERES,get mode(){return mode},ready:readyP}})();
+return{fecha,inicio,sumarDias,horaEn,partes,anticipacion,init,watch,add,update,all,occupied,exampleTaken,resetDemo,patch,SOCIOS,socio,TALLERES,NOCTURNA,TARIFAS_BASE,tarifas,tarifaDe,INVITADO,claveTarifa,precioDe,venceDe,estaVencida,estadoPago,saldo,garantiaAbierta,cobrarReserva,horaTxt,limiteTxt,antesDe,get mode(){return mode},ready:readyP}})();
 JC.init();
 </script>
 <script>
@@ -2937,7 +3018,7 @@ function reduceMotion(){RM=motion.matches;gsap.globalTimeline.timeScale(RM?1000:
 reduceMotion();motion.addEventListener('change',reduceMotion);
 /* Retain data-go selectors and layout while exposing every dynamic action. */
 function accessible(root){
- const actions={qr:'Mostrar mi QR',notifs:'Notificaciones',profile:'Mi perfil',back:'Volver',share:'Compartir',credit:'Crédito en el comedor'};
+ const actions={qr:'Mostrar mi QR',notifs:'Notificaciones',profile:'Mi perfil',back:'Volver',share:'Compartir'};
  const nodes=[...(root.matches?.('button,[data-go],[onclick]')?[root]:[]),...root.querySelectorAll('button,[data-go],[onclick]')];
  nodes.forEach(b=>{
   if(!b.matches('button,a[href],input,select,textarea')){b.setAttribute('role','button');b.tabIndex=0}
@@ -2967,34 +3048,41 @@ const hm=d=>{d=JC.partes(d);return d.getHours()+':'+String(d.getMinutes()).padSt
 const sameDay=(a,b)=>JC.fecha(a)===JC.fecha(b);
 const dayLabel=d=>{const o=Math.round((JC.inicio(d)-JC.inicio())/DAY);d=JC.partes(d);
   if(o===0)return'Hoy';if(o===1)return'Mañana';return DL[d.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d.getDate()+' de '+ML[d.getMonth()]};
-const ME={name:'Carlos Paredes',first:'Carlos',code:'1424',since:2009,img:'img/av-1.webp',credit:true};
+const ME={name:'Carlos Paredes',first:'Carlos',code:'1424',since:2009,img:'img/av-1.webp'};
 const FAM=[{name:'Carlos',role:'Titular',img:'img/av-1.webp',code:'1424'},{name:'María',role:'Cónyuge',img:'img/av-2.webp',code:'1424A'},{name:'Mateo',role:'Hijo',img:'img/av-3.webp',code:'1424B'}];
 const SP={
- tenis:{name:'Tenis',img:'img/club.webp',kind:'cancha',unit:'Cancha',n:6,price:20,where:'Canchas de arcilla',dur:[60,90]},
- padel:{name:'Pádel',img:'img/rental.webp',kind:'cancha',unit:'Cancha',n:3,price:40,where:'Zona de pádel',dur:[60,90]},
- fronton:{name:'Frontón',img:'img/sp-fronton.webp',icon:'fronton',kind:'cancha',unit:'Frontón',n:2,price:15,where:'Frontones techados',dur:[60]},
- futbol:{name:'Fútbol 7',img:'img/sp-futbol.webp',icon:'ball',kind:'cancha',unit:'Campo',n:1,price:80,where:'Campo de grass',dur:[60,90]},
- parrilla:{name:'Parrillas',img:'img/sp-parrilla.webp',icon:'grill',kind:'parrilla',unit:'Parrilla',n:6,price:50,where:'Zona piscina recreativa',dur:[240],day:true,hours:'12:00 – 18:00',opts:[['Parrilla 1','12 pers.'],['Parrilla 2','12 pers.'],['Parrilla 3','12 pers.'],['Parrilla 4','20 pers.'],['Parrilla 5','20 pers.'],['Parrilla 6','20 pers.']]},
- salon:{name:'Salones',img:'img/sp-salon.webp',icon:'salon',kind:'salon',unit:'Salón',n:3,price:600,where:'Salones del club',dur:[480],day:true,minD:7,hours:'Hasta 8 horas',opts:[['Salón principal','150 pers.'],['Salón terraza','80 pers.'],['Salón jardín','40 pers.']]},
- coliseo:{name:'Coliseo',img:'img/sp-coliseo.webp',kind:'cancha',unit:'Cancha',n:1,price:60,where:'Coliseo techado',dur:[60,90]}
+ tenis:{name:'Tenis',img:'img/club.webp',kind:'cancha',unit:'Cancha',n:6,where:'Canchas de arcilla',dur:[60,90]},
+ padel:{name:'Pádel',img:'img/rental.webp',kind:'cancha',unit:'Cancha',n:3,where:'Zona de pádel',dur:[60,90]},
+ fronton:{name:'Frontón',img:'img/sp-fronton.webp',icon:'fronton',kind:'cancha',unit:'Frontón',n:2,where:'Frontones techados',dur:[60]},
+ futbol:{name:'Fútbol 7',img:'img/sp-futbol.webp',icon:'ball',kind:'cancha',unit:'Campo',n:1,where:'Campo de grass',dur:[60,90]},
+ piscina:{name:'Piscina temperada',img:'img/sp-piscina.webp',kind:'piscina',unit:'Carril',n:4,where:'Carril de nado',dur:[60]},
+ parrilla:{name:'Parrillas',img:'img/sp-parrilla.webp',icon:'grill',kind:'parrilla',unit:'Parrilla',n:6,where:'Zona piscina recreativa',dur:[360],day:true,hours:'12:00 – 18:00',opts:[['Parrilla 1','12 pers.'],['Parrilla 2','12 pers.'],['Parrilla 3','12 pers.'],['Parrilla 4','20 pers.'],['Parrilla 5','20 pers.'],['Parrilla 6','20 pers.']]},
+ salon:{name:'Salones',img:'img/sp-salon.webp',icon:'salon',kind:'salon',unit:'Salón',n:3,where:'Salones del club',dur:[480],day:true,minD:7,hours:'Hasta 8 horas',opts:[['Salón principal','150 pers.','salon-principal'],['Salón terraza','80 pers.','salon-terraza'],['Salón jardín','40 pers.','salon-jardin']]},
+ coliseo:{name:'Coliseo',img:'img/sp-coliseo.webp',kind:'cancha',unit:'Cancha',n:1,where:'Coliseo techado',dur:[60,90]}
 };
 let BK=[];
 const EV_RAW=[
  {id:'e1',title:'Fiesta de Año Nuevo 2027',date:F(2026,11,31,21),where:'Terraza y piscina',img:'img/ev-anionuevo.webp',ps:120,pg:160,desc:'Cena de gala, orquesta en vivo y brindis a la medianoche frente a la piscina. Vestimenta formal.'},
- {id:'e2',title:'Noche criolla',date:F(2027,0,31,20),where:'Terraza',img:'img/ev-criolla.webp',ps:45,pg:65,desc:'Música criolla en vivo, marinera y una carta especial del comedor. Mesas para familias y grupos.'},
+ {id:'e2',title:'Noche criolla',date:F(2027,0,31,20),where:'Terraza',img:'img/ev-criolla.webp',ps:45,pg:65,desc:'Música criolla en vivo, marinera y una carta criolla especial. Mesas para familias y grupos.'},
  {id:'e3',title:'Torneo de paleta frontón',date:F(2027,0,17,9),where:'Frontones techados',img:'img/ev-paleta.webp',ps:20,pg:30,desc:'Torneo abierto por categorías. Inscripción por pareja, premios para los tres primeros lugares.'},
  {id:'e4',title:'Navidad del niño socio',date:F(2026,11,20,16),where:'Coliseo',img:'img/ev-navidad.webp',ps:0,pg:25,desc:'Show infantil, juegos y la visita de Papá Noel. Gratis para hijos de socios.'}
 ];
 const EV_ALL=[...EV_RAW,{title:'Torneo interno de tenis',img:'img/club.webp'},{title:'Navidad del niño socio',img:'img/ev-navidad.webp'}];const EV=EV_RAW.filter(e=>e.date>NOW);
-let COM=[];
 const CUO=[{t:'Cuota mensual · '+ML[(JC.partes(NOW).getMonth()+1)%12],v:'Vence el 5 de '+ML[(JC.partes(NOW).getMonth()+1)%12],m:180,st:'pend'},{t:'Cuota mensual · '+ML[JC.partes(NOW).getMonth()],v:'Pagada el 2 de '+ML[JC.partes(NOW).getMonth()],m:180,st:'ok'},{t:'Cuota mensual · '+ML[(JC.partes(NOW).getMonth()+11)%12],v:'Pagada el 3 de '+ML[(JC.partes(NOW).getMonth()+11)%12],m:180,st:'ok'}];
 CUO.forEach((c,i)=>{const d=F(JC.partes(NOW).getFullYear(),JC.partes(NOW).getMonth()+(i===0?1:i===1?0:-1),1,12);c.periodo=JC.partes(d).getFullYear()+'-'+String(JC.partes(d).getMonth()+1).padStart(2,'0');c.baseSt=c.st;c.baseV=c.v});
-function syncCuotas(rows){CUO.forEach(c=>{const p=rows.find(p=>p.code===ME.code&&p.tipo==='cuota'&&p.periodo===c.periodo&&p.estado==='registrado');c.st=p?'ok':c.baseSt;c.v=p?'Pagada hoy':c.baseV});const r=roots.acct;if(r&&$('#seg button.on',r)?.dataset.s==='1')segSel(r,1)}
+function syncCuotas(rows){CUO.forEach(c=>{const p=rows.find(p=>p.code===ME.code&&p.tipo==='cuota'&&p.periodo===c.periodo&&p.estado==='registrado');c.st=p?'ok':c.baseSt;c.v=p?'Pagada hoy':c.baseV});const r=roots.acct;if(r&&tab==='acct')refreshViews()}
 
-const PAG=[{t:'Yape · Comedor',d:D(-9,18),m:57},{t:'Plin · Cuota mensual',d:D(-12,10),m:180},{t:'Yape · Entradas invitados',d:D(-15,16),m:40}];
-const INVITE=20,MINH=48;
-const KT={cancha:'cancha',parrilla:'parrilla',evento:'evento',clase:'clase'};
-const KN={cancha:'Cancha',parrilla:'Parrilla',evento:'Evento',clase:'Clase',salon:'Salón'};
+const PAG=[{t:'Plin · Cuota mensual',d:F(JC.partes(NOW).getFullYear(),JC.partes(NOW).getMonth(),2,10),m:180},{t:'Yape · Reserva de parrilla',d:D(-9,18),m:180},{t:'Yape · Entradas invitados',d:D(-15,16),m:40}];
+const INVITE=JC.INVITADO,MINH=48;
+const KN={cancha:'Cancha',parrilla:'Parrilla',evento:'Evento',clase:'Clase',salon:'Salón',piscina:'Piscina'};
+const TINT={cancha:'cancha',parrilla:'parri',evento:'evento',clase:'clase',salon:'evento',piscina:'clase'};
+let COMS=[];
+const reservaDe=id=>JC.all('reservas').find(x=>String(x.id)===String(id));
+const limite=v=>JC.limiteTxt(v,hm),antes=v=>JC.antesDe(v,hm);
+const nuevoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* reservas ya jugadas que siguen a la vista porque su garantía está abierta o se revisó hace poco */
+const esPasada=b=>+b.start<=+NOW-3*36e5;
+const conGarantia=b=>Number(b.garantia)>0&&b.estado!=='vencida'&&(b.garantiaEstado==='entregada'||(['devuelta','retenida'].includes(b.garantiaEstado)&&Date.now()-(b.verificadoAt||0)<7*DAY));
 /* ---------------- helpers ---------------- */
 const avs=(arr,max=3)=>{const im=arr.filter(p=>p.img).slice(0,max).map(p=>`<img src="${esc(p.img)}" alt="" decoding="async">`).join('');const extra=arr.length-Math.min(arr.filter(p=>p.img).length,max);return `<div class="avs">${im}${extra>0?`<span class="more">+${extra}</span>`:''}</div>`};
 const ppl=b=>[{n:ME.name,img:ME.img},...(b.people||[]),...(b.guests||[]).map(g=>({n:g.n}))];
@@ -3076,9 +3164,12 @@ const hello=()=>{const h=JC.partes(NOW).getHours();return h<12?'Buenos días':h<
 const CARD=()=>`<div class="mcard tap" data-go="qr" data-in><i class="ring"></i><i class="shine"><i></i></i>
   <div class="row"><img class="lg" src="img/jockey-club-logo-blanco.png" alt="Jockey Club" decoding="async"><span class="chip ok">${I('check')}Al día</span></div>
   <div class="row"><div><div class="k">Socio titular · desde ${esc(ME.since)}</div><div class="nm">${esc(ME.name)}</div><div class="num">N.º ${esc(ME.code)}</div></div><span class="qrb">${I('qr')}</span></div></div>`;
-function nextBk(){return [...BK].filter(b=>b.start>NOW-36e5).sort((a,b)=>a.start-b.start)[0]}
+function nextBk(){return [...BK].filter(b=>b.start>NOW-36e5&&b.estado!=='vencida').sort((a,b)=>a.start-b.start)[0]}
 function until(d){const m=Math.round((d-NOW)/6e4);if(m<0)return'En curso';if(m<60)return`En ${m} min`;const h=Math.floor(m/60);if(h<24)return`En ${h} h ${m%60?m%60+' min':''}`;const dd=Math.round(h/24);return dd===1?'Mañana':`En ${dd} días`}
 const bkImg=b=>{if(b.kind==='evento'){const e=[...EV_ALL].find(e=>e.title===b.title);return e?e.img:'img/club.webp'}return b.sp&&SP[b.sp]&&SP[b.sp].img||'img/club.webp'};
+const fechaCorta=v=>{const f=JC.fecha(v).split('-');return f[2]+'/'+f[1]+'/'+f[0]};
+const comCard=c=>`<button class="notice com tap" data-go="com:${esc(c.id)}"><span class="ni">${I(c.tipo==='Evento'?'ticket':c.tipo==='Deportes'?'ball':c.tipo==='Academia'?'users':'bell')}</span><div><b>${esc(c.titulo)}</b><p>${esc(c.texto)}</p><small>${esc(c.tipo||'Comunicado')}${c.creado||c.at?' · '+fechaCorta(c.creado||c.at):''}</small></div></button>`;
+const comsHTML=()=>COMS.length?`<div class="sec"><h3>Novedades del club</h3>${COMS.length>3?'<a data-go="coms">Ver todos</a>':''}</div>${COMS.slice(0,3).map(comCard).join('')}`:'';
 const VIEWS={
 home:()=>{const n=nextBk();return `
  <div class="ch"><button class="hublg" data-go="hub" aria-label="Volver al Hub del proyecto"><img src="img/jockey-club-logo.png" alt="" style="height:24px;display:block" loading="eager" decoding="async"></button><div class="ct">Inicio</div>
@@ -3091,15 +3182,16 @@ home:()=>{const n=nextBk();return `
   <button data-go="guests"><span class="ic">${I('users')}</span>Invitados</button>
   <button data-go="tab:acct"><span class="ic">${I('wallet')}</span>Mi cuenta</button></div>
  ${n?`<div class="sec" data-in><h3>Lo próximo</h3><a data-go="tab:agenda">Ver agenda</a></div>
- <div class="next tap" data-go="bk:${esc(n.id)}" data-in><img src="${esc(bkImg(n))}" alt="" decoding="async"><span class="chip glass when">${I('clock')}${until(n.start)}</span>
+ <div class="next tap" data-go="bk:${esc(n.id)}" data-in><img src="${esc(bkImg(n))}" alt="" decoding="async"><span class="chip glass when">${I('clock')}${until(n.start)}${JC.estadoPago(n)==='pendiente'?' · Falta pagar':''}</span>
   <div class="in"><span class="tag glass">${KN[n.kind]}</span><h4 style="margin-top:8px">${esc(n.title)}</h4><p>${dayLabel(n.start)} · ${hm(n.start)} · ${esc(n.where)}</p>
-  <div class="bt">${avs(ppl(n))}<span class="pill light">${I('qr')}Ver pase</span></div></div></div>`:''}
+  <div class="bt">${avs(ppl(n))}<span class="pill light">${JC.estadoPago(n)==='pendiente'?I('card')+'Ver y pagar':I('qr')+'Ver pase'}</span></div></div></div>`:''}
+ <div id="coms">${comsHTML()}</div>
  <div class="sec" data-in><h3>El club hoy</h3></div>
  <div class="hs" data-in>
   <div class="stat"><span><i class="lv"></i>Abierto</span><b>7:00 – 21:00</b><span>todos los días</span></div>
   <div class="stat"><span>Canchas libres ahora</span><b id="free">9</b><span>de 13 canchas</span></div>
   <div class="stat"><span>Piscina</span><b>26 °C</b><span>aforo 40%</span></div>
-  <div class="stat"><span>Comedor</span><b>Menú S/ 18</b><span>ají de gallina</span></div></div>
+  <div class="stat"><span>Parrillas</span><b>${S(JC.tarifas().parrilla.precio)}</b><span>por día</span></div></div>
  <div class="notice" data-in><span class="ni">${I('info')}</span><div><b>Piscina recreativa en mantenimiento</b><p>El lunes de 7:00 a 13:00. La piscina semiolímpica atiende con normalidad.</p></div></div>
  <div class="sec" data-in><h3>Eventos</h3><a data-go="tab:book">Ver todos</a></div>
  <div class="hs" data-in>${EV.map(e=>`<button class="ev tap" data-go="event:${esc(e.id)}" style="text-align:left"><div class="ph" ${e.bg?`style="background:${e.bg}"`:''}><img src="${esc(e.img)}" alt="" ${e.bg?'style="object-fit:contain;padding:14px"':''} decoding="async"><div class="dt"><b>${JC.partes(e.date).getDate()}</b><span>${MN[JC.partes(e.date).getMonth()]}</span></div></div>
@@ -3108,34 +3200,44 @@ agenda:()=>`
  <div class="ch"><div class="ct">Mi agenda</div></div>
  <h1 class="lt" data-in>Mi agenda</h1><p class="sub" data-in>Tus reservas, clases y entradas en un solo lugar</p>
  <div class="week" data-in id="week" data-own><i class="hl"></i></div>
- <div class="chips" data-in id="flt">${['Todo','Canchas','Parrillas','Eventos','Clases'].map((c,i)=>`<button class="${i?'':'on'}" data-f="${['all','cancha','parrilla','evento','clase'][i]}">${c}</button>`).join('')}</div>
+ <div class="chips" data-in id="flt">${['Todo','Canchas','Piscina','Parrillas','Eventos','Clases'].map((c,i)=>`<button class="${i?'':'on'}" data-f="${['all','cancha','piscina','parrilla','evento','clase'][i]}">${c}</button>`).join('')}</div>
  <div id="alist" data-own></div>`,
 book:()=>`
  <div class="ch"><div class="ct">Reservar</div></div>
  <h1 class="lt" data-in>Reservar</h1><p class="sub" data-in>Elige un espacio y mira la disponibilidad en tiempo real</p>
  <div class="grid">
-  ${spCard('tenis','tall')}${spCard('padel')}${spCard('parrilla')}${spCard('coliseo')}${spCard('fronton')}${spCard('salon','wide')}${spCard('futbol','wide')}
+  ${spCard('tenis','tall')}${spCard('padel')}${spCard('parrilla')}${spCard('coliseo')}${spCard('fronton')}${spCard('piscina','wide')}${spCard('salon','wide')}${spCard('futbol','wide')}
  </div>
  <div class="sec" data-in><h3>Entradas a eventos</h3></div>
  ${EV.map(e=>`<button class="pass tap" data-go="event:${esc(e.id)}" data-in style="width:100%;text-align:left;margin-top:10px"><img src="${esc(e.img)}" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:${e.bg?'contain':'cover'};background:${e.bg||'#eee'};padding:${e.bg?'6px':0}" decoding="async"><div style="flex:1"><b>${esc(e.title)}</b><p>${dayLabel(e.date)} · ${hm(e.date)}</p></div>${I('chev')}</button>`).join('')}
  <div class="sec" data-in><h3>Pase de invitado</h3></div>
  <button class="notice tap" data-go="guests" data-in style="width:100%;text-align:left;background:var(--parri)"><span class="ni" style="background:var(--parri2);color:var(--parri3)">${I('users')}</span><div><b>¿Vienes con alguien que no es socio?</b><p>Paga su entrada (${S(INVITE)}) desde aquí y envíale su QR por WhatsApp. Llega y entra directo.</p></div></button>`,
-acct:()=>{const tot=COM.reduce((a,c)=>a+c.m,0);if(!ME.credit)return ACCT_NOCREDIT(tot);return `
+acct:()=>{const prox=CUO.find(c=>c.st!=='ok'),tot=prox?prox.m:0;return `
  <div class="ch"><div class="ct">Mi cuenta</div></div>
- <h1 class="lt" data-in>Mi cuenta</h1><p class="sub" data-in>Consumos, cuotas y pagos</p>
- <div class="bal" data-in><i class="ring"></i><div class="k" style="display:flex;justify-content:space-between;align-items:center">COMEDOR · POR PAGAR<span class="chip ok" style="height:24px;font-size:12px;letter-spacing:0">Crédito autorizado</span></div><div class="amt"><small>S/</small><span id="amt">${tot.toFixed(2)}</span></div><p>${COM.length} consumos desde tu último pago</p>
-  <div class="row"><button class="pill light" data-go="paytab">Pagar ahora</button><button class="pill" style="background:rgba(252,240,235,.12);color:var(--c)" data-go="seg:0">Ver detalle</button></div></div>
- <div class="seg" data-in id="seg" style="margin-top:20px"><i class="hl"></i><button data-s="0">Comedor</button><button data-s="1">Cuotas</button><button data-s="2">Pagos</button></div>
+ <h1 class="lt" data-in>Mi cuenta</h1><p class="sub" data-in>Cuotas y pagos</p>
+ <div class="bal" data-in><i class="ring"></i><div class="k">${prox?'PRÓXIMA CUOTA':'CUOTAS · AL DÍA'}</div><div class="amt"><small>S/</small><span id="amt">${tot.toFixed(2)}</span></div><p>${prox?esc(prox.v)+' · Estás al día':'Estás al día con tus cuotas'}</p></div>
+ <div class="seg" data-in id="seg" style="margin-top:20px"><i class="hl"></i><button data-s="0">Cuotas</button><button data-s="1">Pagos</button></div>
  <div id="segc" data-own></div>`}
 };
 /* mientras carga la primera pantalla, sus fotos fuera de la vista no frenan la página (diferidas). Vale para todo
    lo que pinta una vista (montar, repintar con datos); después todo es inmediato y sale de la precarga */
 const firstLoad=h=>document.readyState==='complete'?h:h.replace(/<img(?![^>]*\sloading=)/g,'<img loading="lazy"');
 Object.keys(VIEWS).forEach(k=>{const f=VIEWS[k];VIEWS[k]=(...a)=>firstLoad(f(...a))});
-function spCard(k,cls=''){const s=SP[k];const free=freeCount(k);
- if(s.img)return `<button class="sp tap ${cls}" data-go="space:${k}" data-in style="${cls==='wide'?'grid-column:span 2;height:150px':''}"><img src="${esc(s.img)}" alt="" decoding="async"><span class="chip glass free">${freeLbl(k)}</span><div class="lb"><b>${esc(s.name)}</b><span>${S(s.price)} / ${s.kind==='salon'?'evento':s.day?'día':'hora'}</span></div></button>`;
+/* precio vigente de cada espacio, en dos líneas cortas para la tarjeta y en una frase para su pantalla */
+function precioCard(k){const t=JC.tarifas();
+ if(k==='parrilla')return S(t.parrilla.precio)+' por día';
+ if(k==='salon')return'Desde '+S(Math.min(t['salon-principal'].precio,t['salon-terraza'].precio,t['salon-jardin'].precio));
+ if(k==='piscina')return S(t.piscina.precio)+' por hora';
+ return'Gratis de día<br>'+S(t[k].precio)+' de noche'}
+function precioFrase(k){const t=JC.tarifas();
+ if(k==='parrilla')return S(t.parrilla.precio)+' por día · garantía '+S(t.parrilla.garantia);
+ if(k==='salon')return'Alquiler y garantía según el salón';
+ if(k==='piscina')return S(t.piscina.precio)+' por hora y carril, todo el día';
+ return'Sin costo hasta las '+JC.NOCTURNA+':00 · de noche, '+S(t[k].precio)+' por hora'}
+function spCard(k,cls=''){const s=SP[k];
+ if(s.img)return `<button class="sp tap ${cls}" data-go="space:${k}" data-in style="${cls==='wide'?'grid-column:span 2;height:150px':''}"><img src="${esc(s.img)}" alt="" decoding="async"${k==='piscina'?' style="object-position:50% 30%"':''}><span class="chip glass free">${freeLbl(k)}</span><div class="lb"><b>${esc(s.name)}</b><span>${precioCard(k)}</span></div></button>`;
  const tint={parrilla:'t-parrilla',fronton:'t-clase',futbol:'t-cancha',salon:'t-salon'}[k];
- return `<button class="sp ico tap ${tint} ${cls}" data-go="space:${k}" data-in style="${cls==='wide'?'grid-column:span 2;height:130px':''}"><span class="big">${I(s.icon)}</span><span class="chip free" style="background:rgba(255,255,255,.6)">${freeLbl(k)}</span><div class="lb"><b>${esc(s.name)}</b><span>${S(s.price)} / ${s.kind==='salon'?'evento':s.day?'día':'hora'}</span></div></button>`}
+ return `<button class="sp ico tap ${tint} ${cls}" data-go="space:${k}" data-in style="${cls==='wide'?'grid-column:span 2;height:130px':''}"><span class="big">${I(s.icon)}</span><span class="chip free" style="background:rgba(255,255,255,.6)">${freeLbl(k)}</span><div class="lb"><b>${esc(s.name)}</b><span>${precioCard(k)}</span></div></button>`}
 /* deterministic availability */
 function taken(k,date,h,dur=60){const day=SP[k]&&SP[k].day;const d=JC.horaEn(date,day?12:h);
  const title=day?SP[k].opts[h-10]?.[0]:undefined;
@@ -3152,12 +3254,6 @@ agenda:(el,again)=>{buildWeek(el,again)},
 acct:(el,again)=>{const a=$('#amt',el);if(again){if(a._n){a._n.kill();a._n=null}segSel(el,el._seg||0,true,true);return}
   const v=+a.textContent,o={v:0};a._n=gsap.to(o,{v,duration:1.4,ease:'power3.out',delay:.2,onUpdate:()=>a.textContent=o.v.toFixed(2),onComplete:()=>a._n=null});segSel(el,0,true)}
 };
-const ACCT_NOCREDIT=tot=>`
- <div class="ch"><div class="ct">Mi cuenta</div></div>
- <h1 class="lt" data-in>Mi cuenta</h1><p class="sub" data-in>Consumos, cuotas y pagos</p>
- <div class="bal" data-in><i class="ring"></i><div class="k">COMEDOR · ESTE MES</div><div class="amt"><small>S/</small><span id="amt">${tot.toFixed(2)}</span></div><p>Pagados al momento con Yape, Plin o efectivo</p></div>
- <div class="seg" data-in id="seg" style="margin-top:20px"><i class="hl"></i><button data-s="0">Comedor</button><button data-s="1">Cuotas</button><button data-s="2">Pagos</button></div>
- <div id="segc" data-own></div>`;
 const REFRESH={home:1,agenda:1,acct:1,book:0};
 function shine(el){if(RM)return;const s=$('.shine',el);if(!s||s._on)return;s._on=1;const b=s.firstElementChild;
   gsap.timeline({repeat:-1,repeatDelay:3.6,delay:1}).fromTo(b,{xPercent:-125},{xPercent:150,duration:2.4,ease:'sine.inOut'},0)
@@ -3167,18 +3263,21 @@ function tilt(c){if(!c||c._tilt)return;c._tilt=1;const mv=(x,y)=>{const r=c.getB
 /* agenda week */
 let selDay=null,flt='all';
 function buildWeek(el,quiet){const w=$('#week',el);const start=JC.sumarDias(-((JC.partes().getDay()+6)%7));
-  let html='<i class="hl"></i>';for(let i=0;i<7;i++){const d=JC.sumarDias(i,start);const has=BK.some(b=>sameDay(b.start,d));html+=`<button data-d="${d.toISOString()}"><span>${DN[JC.partes(d).getDay()]}</span><b>${JC.partes(d).getDate()}</b>${has?'<i></i>':''}</button>`}
+  let html='<i class="hl"></i>';for(let i=0;i<7;i++){const d=JC.sumarDias(i,start);const has=BK.some(b=>b.estado!=='vencida'&&sameDay(b.start,d));html+=`<button data-d="${d.toISOString()}"><span>${DN[JC.partes(d).getDay()]}</span><b>${JC.partes(d).getDate()}</b>${has?'<i></i>':''}</button>`}
   if(quiet)JC.patch(w,html);else w.innerHTML=html;$$('button',w).forEach(b=>b.onclick=()=>{hap();selDay=sameDay(new Date(b.dataset.d),selDay||new Date(0))?null:new Date(b.dataset.d);markDay(el,true);renderAgenda(el)});
   $$('#flt button',el).forEach(b=>b.onclick=()=>{hap();flt=b.dataset.f;$$('#flt button',el).forEach(x=>x.classList.toggle('on',x===b));renderAgenda(el)});
   markDay(el,false);renderAgenda(el,true,quiet)}
 function markDay(el,anim){const w=$('#week',el),hl=$('.hl',w);const btn=$$('button',w).find(b=>selDay&&sameDay(new Date(b.dataset.d),selDay))||$$('button',w).find(b=>sameDay(new Date(b.dataset.d),NOW));
   $$('button',w).forEach(b=>b.classList.toggle('on',b===btn));const x=btn.offsetLeft;anim?gsap.to(hl,{x,duration:.6,ease:EXP}):gsap.set(hl,{x})}
-function renderAgenda(el,first,quiet){const L=$('#alist',el);let items=[...BK].sort((a,b)=>a.start-b.start).filter(b=>flt==='all'||b.kind===flt);
+function bkRow(b){const ep=b.sp?JC.estadoPago(b):'';
+ const marca=ep==='vencida'?'<span class="tag falta">Venció</span>':ep==='pendiente'?'<span class="tag falta">Falta pagar</span>':esPasada(b)?`<span class="tag listo">Garantía ${esc(b.garantiaEstado)}</span>`:'';
+ return `<div class="bk"><div class="tm">${hm(b.start)}<span>${esc(b.dur>=120?(b.dur/60)+' h':b.dur+' min')}</span></div>
+   <button class="cd tap t-${esc(b.kind)}${ep==='vencida'?' vencida':''}" data-go="bk:${esc(b.id)}"><span class="tag">${esc(b.kind==='evento'?b.tickets+(b.tickets>1?' entradas':' entrada'):KN[b.kind].toLowerCase())}</span>${marca}${avs(ppl(b))}<h5>${esc(b.title)}</h5><div class="meta"><span>${esc(b.coach||(b.guests.length?b.guests.length+' invitado'+(b.guests.length>1?'s':''):'Solo socios'))}</span><span>${I('pin',12)} ${esc(b.where)}</span></div></button></div>`}
+function renderAgenda(el,first,quiet){const L=$('#alist',el);let items=[...BK].sort((a,b)=>a.start-b.start).filter(b=>flt==='all'||b.kind===flt||(flt==='parrilla'&&b.kind==='salon'));
   if(selDay)items=items.filter(b=>sameDay(b.start,selDay));
-  const groups={};items.forEach(b=>{const k=dayLabel(b.start);(groups[k]=groups[k]||[]).push(b)});
-  const html=Object.keys(groups).length?Object.entries(groups).map(([k,arr])=>`<div class="group"><h6>${k}</h6>${arr.map(b=>`
-   <div class="bk"><div class="tm">${hm(b.start)}<span>${esc(b.dur>=120?(b.dur/60)+' h':b.dur+' min')}</span></div>
-   <button class="cd tap t-${esc(b.kind)}" data-go="bk:${esc(b.id)}"><span class="tag">${esc(b.kind==='evento'?b.tickets+(b.tickets>1?' entradas':' entrada'):KN[b.kind].toLowerCase())}</span>${avs(ppl(b))}<h5>${esc(b.title)}</h5><div class="meta"><span>${esc(b.coach||(b.guests.length?b.guests.length+' invitado'+(b.guests.length>1?'s':''):'Solo socios'))}</span><span>${I('pin',12)} ${esc(b.where)}</span></div></button></div>`).join('')}</div>`).join('')
+  const groups={};items.filter(b=>selDay||!esPasada(b)).forEach(b=>{const k=dayLabel(b.start);(groups[k]=groups[k]||[]).push(b)});
+  if(!selDay){const antes=items.filter(esPasada).reverse();if(antes.length)groups['Garantías de reservas pasadas']=antes}
+  const html=Object.keys(groups).length?Object.entries(groups).map(([k,arr])=>`<div class="group"><h6>${k}</h6>${arr.map(bkRow).join('')}</div>`).join('')
    :`<div class="empty"><b>Día libre</b>No tienes nada reservado.<br><br><button class="pill dark" data-go="tab:book">${I('plus')}Reservar algo</button></div>`;
   if(quiet){JC.patch(L,html);wire(L);return}L.innerHTML=html;
   wire(L);gsap.fromTo($$('.bk,.empty,.group h6',L),{opacity:0,y:18},{opacity:1,y:0,duration:.6,ease:EXP,stagger:.04,delay:first?.25:0,clearProps:'transform'})}
@@ -3186,59 +3285,79 @@ function renderAgenda(el,first,quiet){const L=$('#alist',el);let items=[...BK].s
 function segSel(el,i,first,quiet){el._seg=i;const seg=$('#seg',el),hl=$('.hl',seg),b=$$('button',seg);b.forEach((x,j)=>{x.classList.toggle('on',j===i);x.onclick=()=>{hap();segSel(el,j)}});
   const t=b[i];first?gsap.set(hl,{x:t.offsetLeft-4,width:t.offsetWidth}):gsap.to(hl,{x:t.offsetLeft-4,width:t.offsetWidth,duration:.5,ease:EXP});gsap.set(hl,{left:4});
   const C=$('#segc',el);const ic=(c,bg,fg)=>`<span class="ti" style="background:${bg};color:${fg}">${I(c)}</span>`;
-  const html=i===0?`<div class="panel">${COM.map(c=>`<div class="tx">${ic('food','var(--parri)','var(--parri3)')}<div><b>${esc(c.t)}</b><small>${dayLabel(c.d)} · ${hm(c.d)} · ${esc(c.items)}</small></div><div class="m">${S2(c.m)}${ME.credit?'':'<small><span class="st ok">Pagado</span></small>'}</div></div>`).join('')}</div><p class="sub" style="font-size:12px;text-align:center;margin-top:12px">${ME.credit?'El comedor registra tus consumos al momento. Paga cuando quieras.':'Tus consumos del comedor, siempre a la mano.'}</p>`
-   :i===1?`<div class="panel">${CUO.map(c=>`<div class="tx">${ic('card',c.st==='ok'?'var(--cancha)':'var(--evento)',c.st==='ok'?'var(--g)':'var(--evento3)')}<div><b>${esc(c.t)}</b><small>${esc(c.v)}</small></div><div class="m">${S(c.m)}<small><span class="st ${esc(c.st)}">${c.st==='ok'?'Pagada':'Pendiente'}</span></small></div></div>`).join('')}</div><button class="pill dark full" style="margin-top:14px" data-go="paycuota" ${CUO.some(c=>c.st!=='ok')?'':'disabled hidden'}>Adelantar cuota · ${S(180)}</button>`
+  const html=i===0?`<div class="panel">${CUO.map(c=>`<div class="tx">${ic('card',c.st==='ok'?'var(--cancha)':'var(--evento)',c.st==='ok'?'var(--g)':'var(--evento3)')}<div><b>${esc(c.t)}</b><small>${esc(c.v)}</small></div><div class="m">${S(c.m)}<small><span class="st ${esc(c.st)}">${c.st==='ok'?'Pagada':'Pendiente'}</span></small></div></div>`).join('')}</div><button class="pill dark full" style="margin-top:14px" data-go="paycuota" ${CUO.some(c=>c.st!=='ok')?'':'disabled hidden'}>Adelantar cuota · ${S(180)}</button>`
    :`<div class="panel">${PAG.map(p=>`<div class="tx">${ic('check','var(--cancha)','var(--g)')}<div><b>${esc(p.t)}</b><small>${dayLabel(p.d)}</small></div><div class="m">${S2(p.m)}</div></div>`).join('')}</div>`;
   if(quiet){JC.patch(C,html);wire(C);return}C.innerHTML=html;
   wire(C);gsap.fromTo($$('.tx,.pill,p',C),{opacity:0,y:12},{opacity:1,y:0,duration:.5,ease:EXP,stagger:.04,clearProps:'transform'})}
 /* ---------------- actions ---------------- */
+function verCom(id){const c=COMS.find(x=>String(x.id)===String(id));if(!c)return;sheet(`<h2>${esc(c.titulo)}</h2><p class="sub" style="margin-top:4px">${esc(c.tipo||'Comunicado')}${c.creado||c.at?' · '+fechaCorta(c.creado||c.at):''}</p><p style="margin-top:14px;font-size:15px;line-height:1.55;white-space:pre-line">${esc(c.texto)}</p>`)}
 const ACT={
 tab:t=>showTab(t),
 qr:()=>openQR(),
 notifs:()=>sheet(`<h2>Avisos</h2><div style="margin-top:8px">
- ${[['check','var(--cancha)','var(--g)','Reserva confirmada','Tenis · Cancha 3, hoy a las 18:00.','Hace 2 h'],['food','var(--parri)','var(--parri3)','Nuevo consumo en el comedor','Mesa 12 · Almuerzo · S/ 42.00','Hoy 13:41'],['info','var(--evento)','var(--evento3)','Piscina recreativa en mantenimiento','El lunes de 7:00 a 13:00.','Ayer'],['ticket','var(--clase)','var(--clase3)','Ya están a la venta','Entradas para la Fiesta de Año Nuevo 2027.','Hace 3 días']].map(n=>`<div class="ntf"><span class="ni" style="background:${n[1]};color:${n[2]}">${I(n[0])}</span><div><b>${n[3]}</b><p>${n[4]}</p><small>${n[5]}</small></div></div>`).join('')}</div>`),
+ ${[['check','var(--cancha)','var(--g)','Reserva confirmada','Tenis · Cancha 3, hoy a las 18:00.','Hace 2 h'],['info','var(--evento)','var(--evento3)','Piscina recreativa en mantenimiento','El lunes de 7:00 a 13:00.','Ayer'],['ticket','var(--clase)','var(--clase3)','Ya están a la venta','Entradas para la Fiesta de Año Nuevo 2027.','Hace 3 días']].map(n=>`<div class="ntf"><span class="ni" style="background:${n[1]};color:${n[2]}">${I(n[0])}</span><div><b>${n[3]}</b><p>${n[4]}</p><small>${n[5]}</small></div></div>`).join('')}</div>`),
 profile:()=>sheet(`<div class="prof"><img src="${esc(ME.img)}" alt="" decoding="async"><div><b>${esc(ME.name)}</b><small>Socio titular N.º ${esc(ME.code)} · desde ${esc(ME.since)}</small></div></div>
  <div class="lbl">Mi familia</div><div class="panel">${FAM.map(f=>`<div class="person"><img src="${esc(f.img)}" alt="" decoding="async"><div>${esc(f.name)} Paredes<small>${esc(f.role)} · N.º ${esc(f.code)}</small></div><span class="st ok">Activo</span></div>`).join('')}</div>
- <div class="lbl">Notificaciones</div><div class="panel">${[['Recordatorios de reservas',1],['Eventos y entradas',1],['Consumos del comedor',1],['Novedades del club',0]].map(t=>`<div class="row-l"><span>${t[0]}</span><button class="tg ${t[1]?'on':''}" onclick="this.classList.toggle('on')"></button></div>`).join('')}</div>
- <div class="lbl">Modo demo</div><div class="panel"><div class="row-l"><span>Socio con crédito en el comedor<small style="display:block;font-size:12px;color:var(--mut);font-weight:500">Solo algunos socios lo tienen</small></span><button class="tg ${ME.credit?'on':''}" data-go="credit"></button></div></div>
+ <div class="lbl">Notificaciones</div><div class="panel">${[['Recordatorios de reservas',1],['Eventos y entradas',1],['Novedades del club',0]].map(t=>`<div class="row-l"><span>${t[0]}</span><button class="tg ${t[1]?'on':''}" onclick="this.classList.toggle('on')"></button></div>`).join('')}</div>
  <button class="wallet">${I('wallet')}Añadir a Apple Wallet</button>
  <button class="pill ghost full" style="margin-top:10px">Cerrar sesión</button>`),
 bk:id=>openBooking(id),
 event:id=>openEvent(id),
 space:k=>openSpace(k),
+com:id=>{if(navModal){navDismiss();setTimeout(()=>verCom(id),450)}else verCom(id)},
+coms:()=>sheet(`<h2>Novedades del club</h2>${COMS.map(comCard).join('')}`),
 guests:()=>guestSheet(),
-paytab:()=>{const snapshot=()=>COM.map(c=>({...c}));let items=snapshot();return checkout({title:'Cuenta del comedor',lines:items.map(c=>[c.t,c.m,c.id]),consumos:()=>snapshot().map(c=>[c.t,c.m,c.id]),onFreeze:lines=>{const ids=new Set(lines.map(l=>l[2]));items=snapshot().filter(c=>ids.has(c.id))},
- onCash:async p=>{for(const c of items)await JC.update('consumos',c.id,{estado:'por cobrar en caja',paymentId:p.id})},
- onPaid:async p=>{for(const c of items)await JC.update('consumos',c.id,{paid:true,estado:'pagado',paymentId:p.id,pagadoCon:p.method,pagadoAt:Date.now()});toast('Cuenta del comedor pagada');refreshViews()},noAccount:true})},
-paycuota:()=>{const c=CUO.find(c=>c.st!=='ok');if(!c)return;return checkout({title:'Cuota mensual',lines:[[c.t,c.m]],tipo:'cuota',periodo:c.periodo,onPaid:async()=>{toast('Cuota pagada');syncCuotas(JC.all('pagos'))},noAccount:true})},
+paycuota:()=>{const c=CUO.find(c=>c.st!=='ok');if(!c)return;return checkout({title:'Cuota mensual',lines:[[c.t,c.m]],tipo:'cuota',periodo:c.periodo,onPaid:async()=>{toast('Cuota pagada');syncCuotas(JC.all('pagos'))}})},
 seg:i=>{const r=roots.acct;r.scrollTo({top:$('#seg',r).offsetTop-80,behavior:'smooth'});segSel(r,+i)},
 back:()=>pop(),
-credit:(a,b)=>{ME.credit=!ME.credit;b.classList.toggle('on',ME.credit);const r=roots.acct;if(r){JC.patch(r,VIEWS.acct());accessible(r);wire(r);AFTER.acct(r,true)}toast(ME.credit?'Socio con crédito':'Socio sin crédito')},
 share:()=>toast('Enlace copiado para WhatsApp')
 };
 /* el logo vuelve al Hub del proyecto, con confirmación, como en el Portal del Personal */
  ACT.hub=()=>{const s=sheet('<h2>¿Salir al inicio del proyecto?</h2><p class="sub" style="margin-top:8px;line-height:1.45">Vuelves al Hub con la Web, el Portal del Socio y el del Personal.</p><div class="acts"><button class="pill ghost full" data-go="x">Cancelar</button><a class="pill full" href="index.html" style="background:var(--b);color:#fff;text-decoration:none">Salir al inicio</a></div>');ACT.x=()=>s._close()};
 /* booking detail */
-function openBooking(id){const b=BK.find(x=>String(x.id)===String(id));if(!b)return;const k=b.kind,tint={cancha:'cancha',parrilla:'parri',evento:'evento',clase:'clase',salon:'evento'}[k];
- const end=new Date(+b.start+b.dur*6e4);
- const el=push(`<div class="ch"><button class="ib" data-go="back">${I('back')}</button><div class="ct">${dayLabel(b.start)}</div><button class="ib" data-go="share">${I('share')}</button></div>
-  <span class="tag" data-in style="background:var(--${tint}2);color:var(--${tint}3);margin-top:10px">${KN[k]}</span>${b.guests.some(g=>!g.paid)?'<span class="tag" style="background:#E0522D;color:#fff;margin-left:6px">1 entrada por pagar</span>':''}
+function estadoReserva(b){if(!b.sp)return'';const ep=JC.estadoPago(b);
+ const card=(cls,ic,t,p,btn='')=>`<div class="estado ${cls}" data-in><span class="ei">${I(ic)}</span><div><b>${t}</b><p>${p}</p></div>${btn}</div>`;
+ let h='';
+ if(ep==='vencida')h=card('bad','clock','La reserva venció',(b.venceAt?'No se pagó '+antes(b.venceAt):'No se pagó a tiempo')+' y el horario se liberó.',`<button class="pill dark full" data-go="space:${esc(b.sp)}">Reservar de nuevo</button>`);
+ else if(ep==='pendiente')h=card('warn','card','Falta pagar '+S(JC.saldo(b)),Number(b.precio)>0&&b.venceAt?'Paga '+antes(b.venceAt)+', aquí o en recepción. Si no, el horario se libera.':'Págalo aquí o en recepción.',`<button class="pill dark full" data-go="payres:${esc(b.id)}">Pagar ahora</button>`);
+ else if(ep==='pagado')h=card('ok','check','Pagado · '+S(Number(b.total||b.precio||0)),b.pago==='Cargar a mi cuenta'?'Cargado a tu cuenta del club':'Con '+esc(b.pago||'pago registrado'));
+ else h=card('ok','check','Sin costo','Tu turno está confirmado.');
+ if(Number(b.garantia)>0&&ep!=='vencida'){const g=S(Number(b.garantia)),ret=Number(b.retenido||0),e=b.garantiaEstado;
+  h+=e==='entregada'?card('info','wallet','Garantía '+g+' · entregada','Recepción te la devuelve cuando revise que los complementos estén completos.')
+   :e==='devuelta'?card('ok','check','Garantía devuelta · '+g,'Se revisó el espacio y todo estaba completo.')
+   :e==='retenida'?card('warn','info','Se retuvo '+S(ret)+' de tu garantía',(b.motivoRetencion?'Motivo: '+esc(b.motivoRetencion)+'. ':'')+'Te devuelven '+S(Number(b.garantia)-ret)+' de '+g+'.')
+   :card('info','wallet','Garantía '+g+' · por entregar','Déjala en recepción antes del evento. Se devuelve al terminar, tras revisar que los complementos estén completos.')}
+ return h}
+function bookingHTML(b){const k=b.kind,tint=TINT[k]||'cancha',end=new Date(+b.start+b.dur*6e4);
+ const ep=b.sp?JC.estadoPago(b):'',venc=ep==='vencida',paso=!!b.sp&&+end<Date.now(),deben=b.guests.filter(g=>!g.paid).length;
+ return `<div class="ch"><button class="ib" data-go="back">${I('back')}</button><div class="ct">${dayLabel(b.start)}</div><button class="ib" data-go="share">${I('share')}</button></div>
+  <span class="tag" data-in style="background:var(--${tint}2);color:var(--${tint}3);margin-top:10px">${KN[k]}</span>${deben&&!venc&&ep!=='pendiente'?`<span class="tag" style="background:#E0522D;color:#fff;margin-left:6px">${deben} entrada${deben>1?'s':''} por pagar</span>`:''}
   <h1 class="tt" data-in>${esc(b.title)}</h1>
   <div class="boxes" data-in><div class="box">${I('clock')}<div class="big">${hm(b.start)}–<br>${hm(end)}</div></div><div class="box">${I('pin')}<b>${esc(b.where)}</b><p>Jockey Club de Chiclayo<br>Av. Los Incas 379</p></div></div>
-  <button class="pass tap" data-go="qr" data-in style="width:100%;text-align:left"><span class="q">${qrSVG('JCCH-BK-'+b.id+'-'+ME.code)}</span><div style="flex:1"><b>Tu pase de ingreso</b><p>${esc(b.kind==='evento'?b.tickets+' entrada'+(b.tickets>1?'s':'')+' · muéstralo en la puerta':'Muéstralo en recepción al llegar')}</p></div>${I('chev')}</button>
+  ${estadoReserva(b)}
+  ${venc||paso?'':`<button class="pass tap" data-go="qr" data-in style="width:100%;text-align:left;margin-top:10px"><span class="q">${qrSVG('JCCH-BK-'+b.id+'-'+ME.code)}</span><div style="flex:1"><b>Tu pase de ingreso</b><p>${esc(k==='evento'?b.tickets+' entrada'+(b.tickets>1?'s':'')+' · muéstralo en la puerta':'Muéstralo en recepción al llegar')}</p></div>${I('chev')}</button>`}
   ${b.coach?`<div class="dsec" data-in>Entrenador</div><div data-in class="person"><img src="img/av-4.webp" alt="" decoding="async"><div>${esc(b.coach.replace('Entrenador ',''))}<small>Pádel · nivel intermedio</small></div><span class="ib" style="background:rgba(255,255,255,.7)">${I('phone')}</span></div>`:''}
-  <div class="dsec" data-in>${k==='evento'?'Entradas':'Van contigo'}</div>
+  ${venc?'':`<div class="dsec" data-in>${k==='evento'?'Entradas':paso?'Fueron contigo':'Van contigo'}</div>
   <div data-in>${[{n:ME.name+' (tú)',img:ME.img,socio:true},...b.people].map(p=>`<div class="person"><img src="${esc(p.img)}" alt="" decoding="async"><div>${esc(p.n)}<small>Socio</small></div><span class="st ok">Socio</span></div>`).join('')}
-   ${b.guests.map((g,i)=>`<div class="person"><span class="ini">${esc(g.n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join(''))}</span><div>${esc(g.n)}<small>${esc(g.p?'WhatsApp +51 '+g.p:'Invitado · entrada '+S(INVITE))}</small></div>${g.paid?`<button class="st ok" data-go="gqr:${esc(encodeURIComponent(g.n))}">Ver QR</button>`:`<button class="st pend" data-go="payguest:${esc(b.id)}-${i}">Pagar</button>`}</div>`).join('')}</div>
-  <div class="acts" data-in><button class="pill dark full" data-go="addguest:${esc(b.id)}">${I('users')}Invitado</button><button class="pill ghost full" data-go="cal">${I('cal')}Calendario</button></div>
-  ${k!=='evento'?`<button class="pill full" data-in style="margin-top:10px;color:#B5442A" data-go="cancel:${esc(b.id)}">Cancelar reserva</button>`:''}`,'det');
+   ${b.guests.map((g,i)=>`<div class="person"><span class="ini">${esc(g.n.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join(''))}</span><div>${esc(g.n)}<small>${esc(g.p?'WhatsApp +51 '+g.p:'Invitado · entrada '+S(INVITE))}</small></div>${g.paid?`<button class="st ok" data-go="gqr:${esc(encodeURIComponent(g.n))}">Ver QR</button>`:ep==='pendiente'?'<span class="st pend">Por pagar</span>':`<button class="st pend" data-go="payguest:${esc(b.id)}-${i}">Pagar</button>`}</div>`).join('')}</div>`}
+  ${venc||paso?'':`<div class="acts" data-in><button class="pill dark full" data-go="addguest:${esc(b.id)}">${I('users')}Invitado</button><button class="pill ghost full" data-go="cal">${I('cal')}Calendario</button></div>
+  ${k!=='evento'?`<button class="pill full" data-in style="margin-top:10px;color:#B5442A" data-go="cancel:${esc(b.id)}">Cancelar reserva</button>`:''}`}`}
+function openBooking(id){const b=BK.find(x=>String(x.id)===String(id));if(!b)return;const tint=TINT[b.kind]||'cancha';
+ const el=push(bookingHTML(b),'det');el._bk=String(b.id);
  el.style.background=`var(--${tint})`;el.style.setProperty("--dbg",`var(--${tint})`);
- ACT.payguest=a=>{const[bid,gis]=a.split('-');const gi=+gis;const bb=BK.find(x=>String(x.id)===bid),g=bb.guests[gi];checkout({title:'Entrada de invitado',lines:[['Entrada · '+g.n,INVITE]],onResult:async p=>{const gs=bb.guests.map((x,j)=>j===gi?Object.assign({},x,{paid:p.estado==='registrado'}):x);await JC.update('reservas',bb.id,{guests:gs,paymentId:p.id});const pz=JC.all('pases').find(p=>p.host===ME.code&&p.n===g.n&&!p.paid);if(pz)await JC.update('pases',pz.id,{paid:p.estado==='registrado',pago:p.method,paymentId:p.id});toast('Entrada de '+g.n.split(' ')[0]+(p.estado==='registrado'?' pagada':' por cobrar en caja'));pop();setTimeout(()=>openBooking(bid),450)}})};
+ ACT.payres=bid=>{const r=reservaDe(bid);if(!r||JC.estadoPago(r)!=='pendiente'){toast(r&&JC.estadoPago(r)==='vencida'?'La reserva venció':'Esta reserva ya está pagada','err');return}
+  const lineas=()=>{const x=reservaDe(bid)||r;if(x.precio==null)return[[x.title,Number(x.total||0)]];return[...(Number(x.precio)>0?[[x.title,Number(x.precio)]]:[]),...(x.guests||[]).filter(g=>!g.paid).map(g=>['Entrada · '+g.n,INVITE])]};
+  checkout({title:r.title,lines:lineas(),noCash:true,onPaid:async p=>{await JC.cobrarReserva(r.id,{metodo:p.method,paymentId:p.id,sinRegistro:true});toast('Pago registrado · reserva confirmada')}})};
+ ACT.payguest=a=>{const i=a.lastIndexOf('-'),bid=a.slice(0,i),gi=+a.slice(i+1);const bb=BK.find(x=>String(x.id)===bid),g=bb.guests[gi];checkout({title:'Entrada de invitado',lines:[['Entrada · '+g.n,INVITE]],onResult:async p=>{const gs=bb.guests.map((x,j)=>j===gi?Object.assign({},x,{paid:p.estado==='registrado'}):x);await JC.update('reservas',bb.id,{guests:gs,paymentId:p.id});const pz=JC.all('pases').find(p=>p.host===ME.code&&p.n===g.n&&!p.paid);if(pz)await JC.update('pases',pz.id,{paid:p.estado==='registrado',pago:p.method,paymentId:p.id});toast('Entrada de '+g.n.split(' ')[0]+(p.estado==='registrado'?' pagada':' por cobrar en caja'))}})};
  ACT.addguest=bid=>guestSheet(bid);
  ACT.cal=()=>toast('Añadido a tu calendario');
- ACT.gqr=n=>{n=decodeURIComponent(n);const p=JC.all('pases').find(x=>x.host===ME.code&&x.n===n&&x.dia===JC.fecha(b.start)&&x.motivo===b.title);if(!p)return toast('No se encontró el pase guardado de este invitado');sheet(`<h2>Entrada de ${esc(n.split(' ')[0])}</h2><p class="sub" style="margin-top:4px">Este es el QR que le llegó por WhatsApp. En la puerta lo escanean y entra.</p><div style="background:#fff;border-radius:26px;padding:22px;margin:16px auto 0;max-width:300px">${qrSVG('JCCH-INV-'+p.id)}</div><p class="sub" style="text-align:center;margin-top:12px">${esc(p.motivo)} · ${dayLabel(new Date(p.dia+'T12:00:00-05:00'))}</p>`)};
- ACT.cancel=bid=>{const reserva=JC.all('reservas').find(x=>String(x.id)===String(bid));if(!reserva||+new Date(reserva.start)-Date.now()<48*36e5){const aviso=sheet('<h2>Ya no se puede cancelar en línea, llama a recepción</h2><div class="acts"><button class="pill full" data-go="y">Entendido</button></div>');ACT.y=()=>aviso._close();return}const s=sheet(`<h2>¿Cancelar reserva?</h2><p class="sub" style="margin-top:8px;line-height:1.45">Puedes cancelar hasta 48 horas antes. Te devolvemos el pago a tu Yape o Plin.</p><div class="acts"><button class="pill ghost full" data-go="x">Volver</button><button class="pill full" style="background:#B5442A;color:#fff" data-go="y">Sí, cancelar</button></div>`);
-  ACT.x=()=>s._close();ACT.y=()=>{const b=JC.all('reservas').find(x=>String(x.id)===String(bid));if(!b||+new Date(b.start)-Date.now()<48*36e5){s._close();toast('Ya no se puede cancelar en línea, llama a recepción');return}navDismiss();JC.update('reservas',bid,{estado:'cancelada',canceladaAt:Date.now()});pop(true);navSave(true);toast('Reserva cancelada');setTimeout(()=>{const r=roots.agenda;if(r)renderAgenda(r);const h=roots.home;if(h&&tab==='home'){h.innerHTML=VIEWS.home();wire(h);AFTER.home(h)}},300)}};
+ ACT.gqr=n=>{n=decodeURIComponent(n);const b=BK.find(x=>String(x.id)===el._bk);const p=b&&JC.all('pases').find(x=>x.host===ME.code&&x.n===n&&x.dia===JC.fecha(b.start)&&x.motivo===b.title);if(!p)return toast('No se encontró el pase guardado de este invitado');sheet(`<h2>Entrada de ${esc(n.split(' ')[0])}</h2><p class="sub" style="margin-top:4px">Este es el QR que le llegó por WhatsApp. En la puerta lo escanean y entra.</p><div style="background:#fff;border-radius:26px;padding:22px;margin:16px auto 0;max-width:300px">${qrSVG('JCCH-INV-'+p.id)}</div><p class="sub" style="text-align:center;margin-top:12px">${esc(p.motivo)} · ${dayLabel(new Date(p.dia+'T12:00:00-05:00'))}</p>`)};
+ /* con pago o sin costo se cancela hasta 48 horas antes; una reserva sin pagar se puede soltar en cualquier momento */
+ const tarde=r=>!r||(JC.estadoPago(r)!=='pendiente'&&+new Date(r.start)-Date.now()<48*36e5)||+new Date(r.start)<Date.now();
+ ACT.cancel=bid=>{const r=reservaDe(bid);if(tarde(r)){const aviso=sheet('<h2>Ya no se puede cancelar en línea, llama a recepción</h2><div class="acts"><button class="pill full" data-go="y">Entendido</button></div>');ACT.y=()=>aviso._close();return}
+  const pagada=JC.estadoPago(r)==='pagado';const texto=(pagada?'Puedes cancelar hasta 48 horas antes. '+(['Yape','Plin'].includes(r.pago)?'Te devolvemos el pago a tu '+r.pago+'.':'Te devolvemos el pago en recepción.'):'El horario queda libre para otro socio.')+(r.garantiaEstado==='entregada'?' Tu garantía de '+S(Number(r.garantia))+' se devuelve en recepción.':'');
+  const s=sheet(`<h2>¿Cancelar reserva?</h2><p class="sub" style="margin-top:8px;line-height:1.45">${esc(texto)}</p><div class="acts"><button class="pill ghost full" data-go="x">Volver</button><button class="pill full" style="background:#B5442A;color:#fff" data-go="y">Sí, cancelar</button></div>`);
+  ACT.x=()=>s._close();ACT.y=()=>{if(tarde(reservaDe(bid))){s._close();toast('Ya no se puede cancelar en línea, llama a recepción');return}navDismiss();JC.update('reservas',bid,{estado:'cancelada',canceladaAt:Date.now()});pop(true);navSave(true);toast('Reserva cancelada');setTimeout(()=>{const r=roots.agenda;if(r)renderAgenda(r);const h=roots.home;if(h&&tab==='home'){h.innerHTML=VIEWS.home();wire(h);AFTER.home(h)}},300)}};
 }
 /* event detail */
 function openEvent(id){const e=EV.find(x=>x.id===id);let ns=e.ps?2:1,ng=0;
@@ -3263,41 +3382,70 @@ function openEvent(id){const e=EV.find(x=>x.id===id);let ns=e.ps?2:1,ng=0;
    success(p.estado==='registrado'?'¡Entradas listas!':'Entradas por cobrar en caja',`Tus ${ns+ng} entrada${ns+ng>1?'s':''} ya están en tu agenda.${eg.length?' Enviamos las entradas de tus invitados por WhatsApp '+sentTo(eg)+'.':''}`)}})};
 }
 /* space booking */
-function openSpace(k){const s=SP[k];let day=JC.inicio();let slot=null,dur=s.dur[0],unit=1,G=null;
+function openSpace(k){const s=SP[k];let day=JC.inicio();let slot=null,dur=s.dur[0],G=null,enviando=false;
  const minD=s.minD||Math.ceil(MINH/24);const days=[...Array(12+minD)].map((_,i)=>{return JC.sumarDias(i,day)});const enabled=d=>JC.anticipacion(k,JC.horaEn(d,s.day?12:20));const first=days.findIndex((d,i)=>i>=minD&&enabled(d));day=days[first];
- const el=push(`<div class="hero ${s.img?'':'ic t-'+s.kind}" style="${s.img?'':'background:var(--'+(k==='parrilla'?'parri':k==='fronton'?'clase':k==='salon'?'evento':'cancha')+')'}">${s.img?`<img src="${esc(s.img)}" alt="" decoding="async">`:I(s.icon)}</div>
+ const cancha=s.kind==='cancha',espacio=!!s.day;
+ const el=push(`<div class="hero ${s.img?'':'ic t-'+s.kind}" style="${s.img?'':'background:var(--'+(k==='parrilla'?'parri':k==='fronton'?'clase':k==='salon'?'evento':'cancha')+')'}">${s.img?`<img src="${esc(s.img)}" alt="" decoding="async"${k==='piscina'?' style="object-position:50% 22%"':''}>`:I(s.icon)}</div>
   <div class="fl"><button class="ib" data-go="back">${I('back')}</button></div>
-  <h1 class="tt" data-in style="margin-top:-16px;position:relative">${esc(s.name)}</h1><p class="sub" data-in>${esc(s.where)} · ${S(s.price)} por ${s.kind==='salon'?'evento':s.day?'día':'hora'} para socios</p>
+  <h1 class="tt" data-in style="margin-top:-16px;position:relative">${esc(s.name)}</h1><p class="sub" data-in>${esc(s.where)} · <span id="sprec">${precioFrase(k)}</span></p>
   <div class="lbl" data-in>Día</div>
   <div class="days" data-in>${days.map((d,i)=>`<button class="${i===first?'on':''}" data-i="${i}" ${i<minD||!enabled(d)?'disabled':''}><span>${i===0?'Hoy':DN[JC.partes(d).getDay()]}</span><b>${JC.partes(d).getDate()}</b></button>`).join('')}</div>
-  <p class="rule" data-in>${I('info')}Se reserva con ${s.minD?s.minD+' días':'48 horas'} de anticipación como mínimo y se paga completo al reservar.</p>
+  <p class="rule" data-in>${I('info')}<span>Se reserva con ${s.minD?s.minD+' días':'48 horas'} de anticipación como mínimo. ${cancha?'Los turnos sin costo se confirman al instante.':espacio?'La garantía cubre los complementos y se devuelve al terminar, tras revisarlos.':'Tiene precio a cualquier hora.'}</span></p>
   ${s.dur.length>1?`<div class="lbl" data-in>Duración</div><div class="seg" data-in id="dseg"><i class="hl"></i>${s.dur.map((d,i)=>`<button data-d="${d}" class="${i?'':'on'}">${d===60?'1 hora':d===90?'1 h 30':d/60+' horas'}</button>`).join('')}</div>`:''}
   <div class="lbl" data-in>${s.day?s.unit:'Hora'} <span style="float:right;text-transform:none;letter-spacing:0;font-weight:600" id="slab"></span></div>
   <div class="slots" data-in id="slots"></div>
+  <p class="rule" id="snote" aria-live="polite" hidden>${I('info')}<span></span></p>
   <div class="lbl" data-in>Invitados no socios</div>
   <div class="step" data-in><div><b>Entradas de invitado</b><small>${S(INVITE)} c/u · les llega su QR por WhatsApp</small></div><div class="ctl"><button aria-label="Quitar invitado" data-g="-">−</button><output id="gn">0</output><button aria-label="Añadir invitado" data-g="+">+</button></div></div>
   <div class="gst" id="gst"></div>
-  <div class="bar" id="bbar"><div><small id="bsum">Elige una hora</small><b id="btot">S/ 0</b></div><button class="pill" data-go="reserve">Reservar</button></div>`);
+  <div class="bar" id="bbar"><div><small id="bsum">Elige una hora</small><b id="btot">—</b></div><button class="pill" data-go="reserve">Reservar</button></div>`);
  const im=$('.hero img',el);if(im)el.addEventListener('scroll',()=>{gsap.set(im,{y:el.scrollTop*.45})},{passive:true});
- const slots=()=>{const box=$('#slots',el);slot=null;
-   if(s.day){const few=s.opts.length<4;box.style.gridTemplateColumns=few?'1fr':'repeat(3,1fr)';box.innerHTML=s.opts.map((o,i)=>`<button data-h="${i+1}" ${taken(k,day,i+10)?'disabled':''} style="height:58px;${few?'display:flex;justify-content:space-between;align-items:center;padding:0 18px':''}">${few?`<span>${o[0]}</span><small style="font-size:12px;opacity:.6">${o[1]}</small>`:`${o[0].replace('Parrilla ','N.º ')}<small style="display:block;font-size:12px;font-weight:600;opacity:.6">${o[1]}</small>`}</button>`).join('');$('#slab',el).textContent=s.hours;}
-   else{box.innerHTML=[...Array(14)].map((_,i)=>{const h=7+i;return `<button data-h="${h}" ${taken(k,day,h,dur)?'disabled':''}>${h}:00</button>`}).join('');$('#slab',el).textContent=libres($$('button:not(:disabled)',box).length)}
+ const clave=()=>k==='salon'?(slot?s.opts[slot-1][2]:null):k;
+ const durR=()=>s.day?(k==='salon'?480:360):dur;
+ const inicioR=()=>JC.horaEn(day,s.day?12:slot);
+ /* vivo: cambió una tarifa; se repinta sin animar y se respeta lo elegido */
+ const slots=vivo=>{const box=$('#slots',el),antes=vivo?slot:null;slot=null;
+   const t=JC.tarifas();let libresN=0;
+   if(s.day){const few=s.opts.length<4;box.style.gridTemplateColumns=few?'1fr':'repeat(3,1fr)';box.innerHTML=s.opts.map((o,i)=>{const dis=taken(k,day,i+10)?'disabled':'';
+       return few?`<button class="esp" data-h="${i+1}" ${dis}><span>${o[0]}<small>${o[1]}</small></span><span>${S(t[o[2]].precio)}<small>garantía ${S(t[o[2]].garantia)}</small></span></button>`
+        :`<button data-h="${i+1}" ${dis} style="height:58px">${o[0].replace('Parrilla ','N.º ')}<small>${o[1]}</small></button>`}).join('')}
+   else{const btn=h=>{const p=JC.precioDe(k,JC.horaEn(day,h),dur),cierra=h*60+dur>21*60;return `<button data-h="${h}" ${cierra||taken(k,day,h,dur)?'disabled':''}>${h}:00${cancha&&h<JC.NOCTURNA&&p>0?`<small>${S(p)}</small>`:''}</button>`};
+     const horas=[...Array(14)].map((_,i)=>7+i);
+     box.innerHTML=cancha?`<h6>De día · sin costo</h6>${horas.filter(h=>h<JC.NOCTURNA).map(btn).join('')}<h6>De noche · ${S(t[k].precio)} por hora</h6>${horas.filter(h=>h>=JC.NOCTURNA).map(btn).join('')}`
+      :`<h6>Todo el día · ${S(t[k].precio)} por hora</h6>${horas.map(btn).join('')}`}
+   libresN=$$('button:not(:disabled)',box).length;$('#slab',el).textContent=s.day?s.hours:libres(libresN);
    $$('button',box).forEach(b=>b.onclick=()=>{hap();$$('button',box).forEach(x=>x.classList.toggle('on',x===b));slot=+b.dataset.h;upd()});
-   gsap.fromTo($$('button',box),{opacity:0,scale:.85},{opacity:1,scale:1,duration:.45,ease:'back.out(1.6)',stagger:{each:.02,from:'start'},clearProps:'transform'});upd()};
- const upd=()=>{const hrs=s.day?1:dur/60;const n=G?G.count():0;const t=s.price*hrs+n*INVITE;$('#btot',el).textContent=S(t);
-   $('#bsum',el).textContent=slot?`${dayLabel(day)} · ${s.day?s.opts[slot-1][0]:slot+':00'}${n?' · '+n+' inv.':''}`:'Elige '+(s.day?(s.kind==='salon'?'un salón':'una parrilla'):'una hora');$('#bbar .pill',el).style.opacity=slot?1:.45};
+   if(antes){const b=$(`button[data-h="${antes}"]:not(:disabled)`,box);if(b){b.classList.add('on');slot=antes}}
+   if(!vivo)gsap.fromTo($$('button',box),{opacity:0,scale:.85},{opacity:1,scale:1,duration:.45,ease:'back.out(1.6)',stagger:{each:.02,from:'start'},clearProps:'transform'});upd()};
+ const upd=()=>{const n=G?G.count():0,p=slot?JC.precioDe(clave(),inicioR(),durR()):0,t=p+n*INVITE;$('#btot',el).textContent=slot?(t?S(t):'Sin costo'):'—';
+   $('#bsum',el).textContent=slot?`${dayLabel(day)} · ${s.day?s.opts[slot-1][0]:slot+':00'}${n?' · '+n+' inv.':''}`:'Elige '+(s.day?(s.kind==='salon'?'un salón':'una parrilla'):'una hora');$('#bbar .pill',el).style.opacity=slot?1:.45;
+   const nota=$('#snote',el);let txt='';
+   if(slot){const tf=JC.tarifas()[clave()];txt=p?'Paga ahora, o en recepción '+antes(JC.venceDe(inicioR()))+'. Si no, el horario se libera.':'Turno sin costo: se confirma al instante.';
+     if(tf.grupo==='espacio')txt+=' Además dejas en recepción una garantía de '+S(tf.garantia)+'.'}
+   nota.hidden=!txt;$('span',nota).textContent=txt};
  $$('.days button',el).forEach(b=>b.onclick=()=>{hap();$$('.days button',el).forEach(x=>x.classList.toggle('on',x===b));day=days[+b.dataset.i];slots()});
  const ds=$('#dseg',el);if(ds){const hl=$('.hl',ds);const sel=b=>{$$('button',ds).forEach(x=>x.classList.toggle('on',x===b));gsap.to(hl,{x:b.offsetLeft-4,width:b.offsetWidth,duration:.5,ease:EXP})};
    requestAnimationFrame(()=>{const b=$('button',ds);gsap.set(hl,{left:4,x:b.offsetLeft-4,width:b.offsetWidth})});$$('button',ds).forEach(b=>b.onclick=()=>{hap();dur=+b.dataset.d;sel(b);slots()})}
  G=guestList($('#gst',el),{onChange:()=>{$('#gn',el).textContent=G.count();upd()}});
  $$('[data-g]',el).forEach(b=>b.onclick=()=>{hap(5);if(b.dataset.g==='+')G.add();else G.remove()});
  slots();{const ds=$('.days',el),on=$('.days button.on',el);requestAnimationFrame(()=>ds.scrollTo({left:on.offsetLeft-20}))}
- ACT.reserve=()=>{if(slot&&!G.validate())return;if(!slot){gsap.fromTo('#slots',{x:-6},{x:0,duration:.5,ease:'elastic.out(1,.3)'});return}
-   const hrs=s.day?1:dur/60;const start=JC.horaEn(day,s.day?12:slot);
-   const title=s.day?s.opts[slot-1][0]:s.name+' · '+s.unit+' '+(1+(slot%s.n));const gv=G.values();
-   checkout({title,lines:[[`${s.name} · ${s.day?(s.kind==='salon'?'evento':'día completo'):(dur===60?'1 hora':dur===90?'1 h 30':'')}`,s.price*hrs],...gv.map(g=>['Entrada · '+g.n,INVITE])],onResult:async p=>{if(!JC.all('reservas').some(r=>r.id===p.id+'r')&&taken(k,day,s.day?slot+9:slot,dur))throw new Error('Ese horario ya se ocupó. Elige otra hora.');
-     await JC.add('reservas',{id:p.id+'r',paymentId:p.id,code:ME.code,name:ME.name,kind:s.day?s.kind:'cancha',sp:k,title,start:start.toISOString(),dur:s.day?(s.kind==='salon'?480:360):dur,where:s.where,people:[],guests:gv.map(g=>({n:g.n,p:g.p,paid:p.estado==='registrado'})),via:'app',pago:window._pm||'Yape',total:s.price*hrs+gv.length*INVITE,estado:'ok',creado:Date.now()});await addPases(gv,start,title,p);
-     success(p.estado==='registrado'?'¡Reserva confirmada!':'Reserva por confirmar en caja',`${title} · ${dayLabel(start)}${s.day?'':' a las '+hm(start)}.${gv.length?' Enviamos el QR de ingreso por WhatsApp '+sentTo(gv)+'.':''}`)}})};
+ el._tarifas=()=>{$('#sprec',el).textContent=precioFrase(k);slots(true)};
+ ACT.reserve=()=>{if(enviando)return;if(slot&&!G.validate())return;if(!slot){gsap.fromTo('#slots',{x:-6},{x:0,duration:.5,ease:'elastic.out(1,.3)'});return}
+   const cl=clave(),d0=day,sl=slot,start=inicioR(),dr=durR(),gv=G.values();
+   const title=s.day?s.opts[sl-1][0]:s.name+' · '+s.unit+' '+(1+(sl%s.n));
+   let precio,garantia;const tomar=()=>{const t=JC.tarifas()[cl];precio=JC.precioDe(cl,start,dr);garantia=t.grupo==='espacio'?t.garantia:0};tomar();
+   const lineas=()=>[...(precio?[[`${s.day?(s.kind==='salon'?'Alquiler · evento':'Alquiler · día'):s.name+' · '+(dr===90?'1 h 30':'1 hora')}`,precio]]:[]),...gv.map(g=>['Entrada · '+g.n,INVITE])];
+   const guardar=async p=>{const id=p.id+'r';if(!JC.all('reservas').some(r=>r.id===id)&&taken(k,d0,s.day?sl+9:sl,dr))throw new Error('Ese horario ya se ocupó. Elige otra hora.');
+     const total=precio+gv.length*INVITE,pagadoYa=p.estado==='registrado',pagado=pagadoYa||!total,venceAt=!pagado&&precio>0?JC.venceDe(start):null;
+     await JC.add('reservas',Object.assign({id,paymentId:p.id,code:ME.code,name:ME.name,kind:s.kind,sp:k,title,start:start.toISOString(),dur:dr,where:s.where,people:[],guests:gv.map(g=>({n:g.n,p:g.p,paid:pagadoYa})),via:'app',pago:!total?'Sin costo':pagadoYa?p.method:'Pendiente',precio,pagado,total,estado:'ok',creado:Date.now()},venceAt?{venceAt}:{},garantia?{garantia,garantiaEstado:'pendiente'}:{}));
+     await addPases(gv,start,title,p);
+     const cuando=`${title} · ${dayLabel(start)}${s.day?'':' a las '+hm(start)}.`;
+     const detalle=!total?' Sin costo.':pagadoYa?(p.method==='Cargar a mi cuenta'?' Quedó cargado a tu cuenta del club.':' Pagaste '+S(total)+'.'):venceAt?' Falta pagar '+S(total)+' '+antes(venceAt)+', aquí o en recepción. Si no, el horario se libera.':' La entrada de tu invitado se paga en recepción.';
+     success(venceAt?'Reserva apartada':'¡Reserva confirmada!',cuando+detalle+(garantia?' Deja en recepción la garantía de '+S(garantia)+' antes del evento.':'')+(gv.length&&pagadoYa?' Enviamos el QR de ingreso por WhatsApp '+sentTo(gv)+'.':''))};
+   if(!precio&&!gv.length){enviando=true;const b=$('#bbar .pill',el);b.disabled=true;guardar({id:'res'+nuevoId(),estado:'registrado',method:'Sin costo'}).catch(e=>toast(e.message||'No se pudo reservar','err')).finally(()=>{enviando=false;b.disabled=false});return}
+   checkout({title,lines:lineas(),precios:()=>{tomar();return lineas()},
+     cashLabel:()=>precio?['Pagar en recepción','Tienes hasta '+limite(JC.venceDe(start))]:['Pagar en recepción','La entrada de tu invitado se paga en caja'],
+     cashToast:()=>precio?'Reserva apartada · paga antes de la hora límite':'Reserva confirmada',onResult:guardar})};
 }
 /* guest pass sheet */
 function guestSheet(bid){if(navModal)return;let GL;const s=sheet(`<h2>Pase de invitado</h2><p class="sub" style="margin-top:6px;line-height:1.45">Paga la entrada de tus amigos que no son socios. Les llega su QR por WhatsApp y entran directo: sin pagos en la puerta y con su ingreso registrado.</p>
@@ -3328,24 +3476,25 @@ function guestList(box,{price=INVITE,onChange=()=>{},min=0}={}){
 const sentTo=g=>g.length===1?`al ${g[0].p}`:`a tus ${g.length} invitados`;
 /* checkout + success */
 let activeCheckout=null;
-function checkout({title,lines,onPaid,onCash,onResult,noAccount,consumos,onFreeze,tipo='pago',periodo}){
+function checkout({title,lines,onPaid,onCash,onResult,tipo='pago',periodo,precios,noCash,cashLabel,cashToast}){
+ const efectivo=cashLabel?cashLabel():['Efectivo en caja','Pagas en recepción · se confirma al pagar'];
  if(activeCheckout&&activeCheckout.sh.isConnected)return activeCheckout.sh;
  let m=0,_pagando=false,changed=false,effectDone=false;const id='pago'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2));let tot=lines.reduce((a,l)=>a+Number(l[1]),0);
- const methods=[['yape','Yape','Pago al instante desde tu app','#742284','#fff'],['plin','Plin','Pago al instante desde tu banco','#00B6C9','#fff'],...(noAccount||!ME.credit?[]:[['acct','Cargar a mi cuenta','Crédito autorizado del club','var(--g)','var(--c)']]),['cash','Efectivo en caja','Pagas en recepción · se confirma al pagar','#EFE7DF','var(--b)']];
+ const methods=[['yape','Yape','Pago al instante desde tu app','#742284','#fff'],['plin','Plin','Pago al instante desde tu banco','#00B6C9','#fff'],...(noCash?[]:[['cash',efectivo[0],efectivo[1],'#EFE7DF','var(--b)']])];
  const s=sheet(`<h2>Confirmar pago</h2><p class="sub" style="margin-top:4px">${esc(title)}</p>
   <div id="payment-lines" style="margin-top:12px">${lines.map(l=>`<div class="sl"><span>${esc(l[0])}</span><span>${S(l[1])}</span></div>`).join('')}<div class="sl tot"><span>Total</span><b>${S(tot)}</b></div></div>
   <div class="lbl">Pagar con</div><div class="opts">${methods.map((x,i)=>`<button class="opt ${i?'':'on'}" data-m="${i}"><span class="oi" style="background:${x[3]};color:${x[4]};font:800 12px Archivo">${x[0]==='yape'?'yape':x[0]==='plin'?'plin':x[0]==='cash'?I('cash'):I('wallet')}</span><div><b>${x[1]}</b><small>${x[2]}</small></div><span class="rd"></span></button>`).join('')}</div>
   <button class="pill dark full" style="margin-top:18px" id="pay">${tot?'Pagar '+S(tot):'Confirmar'}</button>`,{onOpen:sh=>{
    const redraw=()=>{$('#payment-lines',sh).innerHTML=lines.map(l=>`<div class="sl"><span>${esc(l[0])}</span><span>${S(l[1])}</span></div>`).join('')+`<div class="sl tot"><span>Total</span><b>${S(tot)}</b></div>`;$('#pay',sh).textContent=changed?'Revisar total · '+S(tot):'Pagar '+S(tot)};
-   activeCheckout={sh,comedor:!!consumos,update:()=>{if(!consumos||_pagando)return;const next=consumos();if(JSON.stringify(next)===JSON.stringify(lines))return;lines=next;tot=lines.reduce((a,l)=>a+Number(l[1]),0);changed=true;redraw();toast('Se agregó un consumo · revisa el total antes de pagar')}};
+   const nuevas=precios;activeCheckout={sh,update:()=>{if(!nuevas||_pagando||effectDone)return;const next=nuevas();if(JSON.stringify(next)===JSON.stringify(lines))return;lines=next;tot=lines.reduce((a,l)=>a+Number(l[1]),0);changed=true;redraw();toast('El precio cambió · revisa el total antes de pagar')}};
    $$('.opt',sh).forEach(o=>o.onclick=()=>{if(_pagando||effectDone)return;hap();m=+o.dataset.m;$$('.opt',sh).forEach(x=>x.classList.toggle('on',x===o))});
    $('#pay',sh).onclick=()=>{if(_pagando)return;if(!navigator.onLine&&JC.mode==='live'){toast('Sin conexión: revisa tu internet y vuelve a intentar','err');return}if(changed){changed=false;redraw();toast('Total actualizado · toca Pagar para confirmar');return}
-    _pagando=true;sh.dataset.pagando='true';if(onFreeze)onFreeze(lines);const b=$('#pay',sh);b.disabled=true;const cash=methods[m][0]==='cash';const p={id,paymentId:id,code:ME.code,tipo,periodo,total:tot,method:cash?'Pendiente':methods[m][1],at:Date.now(),estado:cash?'pendiente':'registrado'};
+    _pagando=true;sh.dataset.pagando='true';const b=$('#pay',sh);b.disabled=true;const cash=methods[m][0]==='cash';const p={id,paymentId:id,code:ME.code,tipo,periodo,total:tot,method:cash?'Pendiente':methods[m][1],at:Date.now(),estado:cash?'pendiente':'registrado'};
     window._pm=cash?'Pendiente':p.method;sessionStorage.setItem('jc-pago-en-curso',JSON.stringify({id:p.id,code:ME.code,cash}));
     b.innerHTML='<span class="spin"></span>Procesando…';gsap.to(b,{scale:.97,duration:.2});
     setTimeout(async()=>{try{
      if(!navigator.onLine&&JC.mode==='live')throw new Error('Sin conexión: revisa tu internet y vuelve a intentar');
-     if(cash){if(!effectDone&&(onCash||onResult))await (onCash||onResult)(p);effectDone=true;await JC.add('pagos',p);toast('Por cobrar en caja · paga en recepción para confirmar')}
+     if(cash){if(!effectDone&&(onCash||onResult))await (onCash||onResult)(p);effectDone=true;await JC.add('pagos',p);toast(cashToast?cashToast():'Por cobrar en caja · paga en recepción para confirmar')}
      else{if(!effectDone&&(onPaid||onResult))await (onPaid||onResult)(p);effectDone=true;await JC.add('pagos',p);if(tipo==='cuota')syncCuotas([...JC.all('pagos'),p])}
      sessionStorage.removeItem('jc-pago-en-curso');delete sh.dataset.pagando;sh._close();if(!navigator.onLine)toast('Sin conexión: se guardó en este equipo');
     }catch(e){_pagando=false;delete sh.dataset.pagando;b.disabled=false;redraw();toast(e.message||'No se pudo completar el pago','err')}},cash?0:1100)
@@ -3385,19 +3534,21 @@ function openQR(){if($('.qrm')||navModal)return;hap(10);let who=0,left=30;const 
 async function addPases(list,when,why,p){const d=JC.fecha(when);
  for(const [i,g] of list.entries())await JC.add('pases',{id:p.id+'p'+i,paymentId:p.id,n:g.n,p:g.p,host:ME.code,hostName:ME.name,dia:d,motivo:why,paid:p.estado==='registrado',pago:p.method,used:false,creado:Date.now()})}
 
-const FAMC=FAM.map(f=>f.code);let seenCom=null;
-function refreshViews(){if(stack.length)return;const r=roots[tab];if(!r||!REFRESH[tab])return;const y=r.scrollTop;JC.patch(r,VIEWS[tab]());accessible(r);wire(r);AFTER[tab]&&AFTER[tab](r,true);r.scrollTop=y}
-JC.watch('reservas',rows=>{BK=rows.filter(r=>r.code===ME.code&&r.estado!=='cancelada').map(r=>Object.assign({},r,{start:new Date(r.start),guests:r.guests||[],people:r.people||[]})).filter(b=>b.start>NOW-3*36e5);refreshViews()});
-JC.watch('consumos',rows=>{const mine=rows.filter(c=>FAMC.includes(c.code)&&!c.paid);const nu=seenCom?rows.filter(c=>FAMC.includes(c.code)&&!seenCom.has(c.id)):[];seenCom=new Set(rows.map(c=>c.id));
-  COM=mine.map(c=>({id:c.id,d:new Date(c.at),t:c.t,items:c.items,m:Number(c.total)})).sort((a,b)=>b.d-a.d);const checkoutOpen=activeCheckout&&activeCheckout.sh.isConnected;if(checkoutOpen)activeCheckout.update();if(!checkoutOpen||!activeCheckout.comedor)nu.forEach(c=>toast((c.paid?'Pagaste en el comedor · ':'Nuevo consumo en el comedor · ')+S(Number(c.total))));refreshViews()});
+
+function refreshViews(){const r=roots[tab];if(!r||!REFRESH[tab])return;const y=r.scrollTop;JC.patch(r,VIEWS[tab]());accessible(r);wire(r);AFTER[tab]&&AFTER[tab](r,true);r.scrollTop=y}
+JC.watch('reservas',rows=>{BK=rows.filter(r=>r.code===ME.code&&r.estado!=='cancelada').map(r=>Object.assign({},r,{start:new Date(r.start),guests:r.guests||[],people:r.people||[]})).filter(b=>!esPasada(b)||conGarantia(b));refreshViews();
+ /* el detalle abierto cambia solo: pago en caja, garantía recibida o devuelta, vencimiento */
+ stack.forEach(el=>{if(!el._bk)return;const b=BK.find(x=>String(x.id)===el._bk);if(!b)return;JC.patch(el,bookingHTML(b));accessible(el);wire(el)})});
+JC.watch('tarifas',()=>{const r=roots.book;if(r){JC.patch(r,VIEWS.book());accessible(r);wire(r)}stack.forEach(el=>el._tarifas&&el._tarifas());if(activeCheckout&&activeCheckout.sh.isConnected)activeCheckout.update()});
+JC.watch('comunicados',rows=>{const hoy=JC.fecha();COMS=rows.filter(c=>c.estado==='publicado'&&(!c.destino||c.destino==='socios')&&(!c.vigenteHasta||c.vigenteHasta>=hoy)).sort((a,b)=>(b.creado||b.at||0)-(a.creado||a.at||0));refreshViews()});
 // Cargar los códigos persistidos también al recargar y en el primer snapshot en vivo.
 JC.watch('pases',()=>{});
 JC.watch('pagos',rows=>syncCuotas(rows));
 JC.ready.then(()=>{let p;try{p=JSON.parse(sessionStorage.getItem('jc-pago-en-curso')||'null')}catch(e){}if(!p||p.code!==ME.code)return;
- const recover=()=>{const receipt=JC.all('pagos').find(r=>r.id===p.id);const registered=!p.cash&&(receipt?.estado==='registrado'||['reservas','pases','consumos'].some(c=>JC.all(c).some(r=>r.paymentId===p.id&&(c==='reservas'?r.pago!=='Pendiente':r.paid))));
+ const recover=()=>{const receipt=JC.all('pagos').find(r=>r.id===p.id);const registered=!p.cash&&(receipt?.estado==='registrado'||['reservas','pases'].some(c=>JC.all(c).some(r=>r.paymentId===p.id&&(c==='reservas'?r.pago!=='Pendiente':r.paid))));
  toast(registered?'Tu pago sí se registró':'Tu último pago no se completó; no se cobró');sessionStorage.removeItem('jc-pago-en-curso')};
  // En vivo esperar los primeros snapshots de todas las colecciones implicadas.
- let recovered=false;const pending=new Set(['pagos','reservas','pases','consumos']);pending.forEach(c=>JC.watch(c,(rows,status)=>{if(status||recovered)return;pending.delete(c);if(!pending.size){recovered=true;recover()}}))});
+ let recovered=false;const pending=new Set(['pagos','reservas','pases']);pending.forEach(c=>JC.watch(c,(rows,status)=>{if(status||recovered)return;pending.delete(c);if(!pending.size){recovered=true;recover()}}))});
 /* boot */
 function clock(){$('#clock').textContent=hm(new Date())}clock();setInterval(clock,3e4);
 $$('#tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));$('#qrbtn').onclick=openQR;
