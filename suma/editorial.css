@@ -332,16 +332,17 @@ summary.editorial-row::-webkit-details-marker { display: none; }
   .suma-editorial .header-inner,
   .editorial-survey-header .container { width: calc(100% - 36px); }
   .suma-editorial .site-header nav { font-size: 12px; }
-  .suma-editorial .editorial-home { width: min(540px,calc(100% - 36px)); padding: clamp(14px,2.8svh,24px) 0 14px; }
-  .editorial-hero { grid-template-columns: 1fr; gap: clamp(12px,2.4svh,18px); }
-  .editorial-intro h1 { font-size: clamp(36px,min(11.5vw,6.2svh),59px); }
-  .editorial-intro p { margin-top: 8px; font-size: 16px; }
+  .suma-editorial .editorial-home { width: min(540px,calc(100% - 36px)); padding: clamp(14px,2.45svh,22px) 0 12px; }
+  .editorial-hero { grid-template-columns: 1fr; gap: clamp(8px,1.8svh,15px); }
+  .editorial-intro h1 { font-size: clamp(30px,10vw,44px); }
+  .editorial-intro .editorial-word { display: inline; }
+  .editorial-intro p { margin-top: 8px; font-size: 16px; line-height: 1.4; max-width: none; }
   .editorial-intro .button { margin-top: 12px; }
   .editorial-home .editorial-hero-art {
     justify-self: center;
-    width: min(73%,clamp(102px,calc(75svh - 358px),250px));
+    width: min(82%,clamp(145px,calc(72svh - 267px),294px));
   }
-  .editorial-access { margin-top: 14px; }
+  .editorial-access { margin-top: 9px; }
   .editorial-access .editorial-row { min-height: 44px; }
   .suma-editorial .survey-page { width: min(465px,calc(100% - 36px)); padding-top: 8px; }
   .suma-editorial .survey-page > .back { font-size: 13px; }
@@ -374,9 +375,22 @@ summary.editorial-row::-webkit-details-marker { display: none; }
   .suma-editorial .survey-shell:not(:has(.survey-welcome:not([hidden]))) { margin-top: 20px; padding-inline: 2px; }
 }
 
+@media (max-height: 832px) and (max-width: 700px) {
+  .suma-editorial .editorial-home { padding-block: clamp(10px,1.65svh,16px) 8px; }
+  .editorial-access h2:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-height: 640px) and (max-width: 700px) {
   .editorial-hero { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 12px; }
   .editorial-intro h1 { font-size: clamp(30px,7vw,51px); }
+  .editorial-intro .editorial-word { display: block; }
   .editorial-intro p { font-size: 14px; }
   .suma-editorial .editorial-home .primary { padding-inline: 10px; font-size: 13px; gap: 6px; }
   .editorial-home .editorial-hero-art { width: min(100%,200px); justify-self: end; }
