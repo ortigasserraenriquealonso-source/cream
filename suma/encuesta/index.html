@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#d9edfb">
+  <title>Encuesta de visita · SUMA</title>
+  <link rel="icon" href="../assets/brand/favicon.png">
+  <link rel="stylesheet" href="../suma.css">
+  <link rel="stylesheet" href="../experiencia.css">
+  <link rel="stylesheet" href="../editorial.css">
+  <script src="../produccion.js" defer></script>
+  <script src="../encuesta.js" defer></script>
+</head>
+<body class="suma-editorial" data-public-survey data-production>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></svg>
+  <header class="editorial-survey-header">
+    <div class="container"><span class="editorial-logo"><img src="../assets/editorial/logo-blanco.svg" width="22" height="44" alt="SUMA"></span></div>
+  </header>
+  <main><section class="container survey-page">
+  <div class="survey-shell" id="survey-flow">
+    <figure class="survey-setting editorial-art">
+      <img src="../assets/editorial/bienvenida-transparente.webp" alt="Una anfitriona de SUMA saluda en el patio" fetchpriority="high">
+    </figure>
+    <div class="surface survey-card">
+      <div class="survey-nav" id="survey-nav" hidden>
+        <button class="survey-back" type="button" id="survey-back" aria-label="Volver al paso anterior"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+        <div class="survey-progress">
+          <span id="survey-progress-text"></span>
+          <progress id="survey-progress" max="6" value="0" aria-label="Progreso de la encuesta"></progress>
+        </div>
+      </div>
+      <section class="survey-step survey-welcome" data-step="welcome">
+        <h1 tabindex="-1">¿Qué tal la <em class="editorial-word">pasaste?</em></h1>
+        <button class="button primary" aria-describedby="survey-note" id="survey-start" type="button">Empezar<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+        <p id="survey-note" class="muted" style="font-size:13px;margin-top:9px">Tu respuesta ayuda a mejorar SUMA.</p>
+      </section>
+      <section class="survey-step" data-step="visit" hidden>
+      <h2 tabindex="-1">¿Primera vez en SUMA?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="Sí, es mi primera vez">Sí, es mi primera vez<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Ya había venido antes">Ya había venido antes<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Vengo seguido">Vengo seguido<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
+    </section><section class="survey-step" data-step="source" hidden>
+      <h2 tabindex="-1">¿Cómo conociste SUMA?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="Instagram">Instagram<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="TikTok">TikTok<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Facebook">Facebook<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Me lo recomendaron">Me lo recomendaron<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Pasaba por aquí">Pasaba por aquí<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Google o Maps">Google o Maps<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Otro">Otro<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
+    </section><section class="survey-step" data-step="motive" hidden>
+      <h2 tabindex="-1">¿Qué te trajo a SUMA?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="Comer o tomar algo">Comer o tomar algo<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Pasear en familia">Pasear en familia<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Ir a un evento">Ir a un evento<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entrenar o cuidarme">Entrenar o cuidarme<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Hacer compras o una gestión">Hacer compras o una gestión<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Otro">Otro<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
+    </section><section class="survey-step" data-step="highlight" hidden>
+      <h2 tabindex="-1">¿Qué disfrutaste más?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="La comida y las bebidas">La comida y las bebidas<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="El ambiente">El ambiente<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La atención">La atención<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Los espacios para la familia">Los espacios para la familia<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La variedad de locales">La variedad de locales<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Otro">Otro<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
+    </section><section class="survey-step" data-step="area" hidden>
+      <h2 tabindex="-1">¿Qué local o espacio visitaste?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares">Restaurantes, cafés o bares<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entretenimiento familiar">Entretenimiento familiar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar">Gimnasio o bienestar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Tiendas y servicios">Tiendas y servicios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La plaza o un evento">La plaza o un evento<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Varios espacios">Varios espacios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div><details class="survey-venues"><summary>Elegir un local</summary><div class="survey-options"><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Barbol">Barbol<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar" data-venue="Clinilar">Clinilar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="D’ Bandera">D’ Bandera<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entretenimiento familiar" data-venue="El Cuarto de Vale">El Cuarto de Vale<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Errante">Errante<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="La Piettra">La Piettra<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Tiendas y servicios" data-venue="Lavarela">Lavarela<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Morrop">Morrop<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Tostao Café">Tostao Café<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar" data-venue="World Light">World Light<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Patronal">Patronal<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div></details>
+    </section>
+      <section class="survey-step survey-rating" data-step="rating" hidden>
+        <h2 tabindex="-1">¿Cuántas estrellas nos das?</h2>
+        <div class="survey-stars" role="group" aria-label="Califica de 1 a 5 estrellas">
+          <button type="button" data-score="1" aria-label="1 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.82 5.71 6.3.92-4.56 4.45 1.07 6.28L12 17.19l-5.63 2.97 1.07-6.28-4.56-4.45 6.3-.92Z"/></svg></button><button type="button" data-score="2" aria-label="2 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.82 5.71 6.3.92-4.56 4.45 1.07 6.28L12 17.19l-5.63 2.97 1.07-6.28-4.56-4.45 6.3-.92Z"/></svg></button><button type="button" data-score="3" aria-label="3 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.82 5.71 6.3.92-4.56 4.45 1.07 6.28L12 17.19l-5.63 2.97 1.07-6.28-4.56-4.45 6.3-.92Z"/></svg></button><button type="button" data-score="4" aria-label="4 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.82 5.71 6.3.92-4.56 4.45 1.07 6.28L12 17.19l-5.63 2.97 1.07-6.28-4.56-4.45 6.3-.92Z"/></svg></button><button type="button" data-score="5" aria-label="5 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.82 5.71 6.3.92-4.56 4.45 1.07 6.28L12 17.19l-5.63 2.97 1.07-6.28-4.56-4.45 6.3-.92Z"/></svg></button>
+        </div>
+        <div class="rating-labels"><span>Muy mala</span><span>Excelente</span></div>
+      </section>
+      <section class="survey-step" data-step="comment" hidden>
+        <h2 id="survey-comment-title" tabindex="-1">¿Qué podemos mejorar?</h2>
+        <p>Tu comentario es privado.</p>
+        <form id="survey-comment" class="survey-form">
+          <label>Comentario <span class="optional">Opcional</span><small id="survey-comment-privacy">Evita escribir nombres, teléfonos o correos.</small>
+        <textarea id="visitor-comment" name="comment" aria-describedby="survey-comment-privacy" rows="3" maxlength="1000" placeholder="Cuéntanos qué pasó"></textarea></label>
+          <label class="check-label" hidden><input type="checkbox" name="followup"> Quiero que el equipo revise lo que pasó.</label>
+          <button class="button primary" type="submit">Continuar<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+        </form>
+      </section>
+      <section class="survey-step" data-step="contact" hidden>
+        <h2 tabindex="-1">¿Seguimos en contacto?</h2>
+        <p>Si quieres que te contactemos, déjanos tu WhatsApp. Usa datos ficticios en esta demo.</p>
+        <form id="survey-contact" class="survey-form">
+          <label>Tu nombre<input name="visitor" maxlength="60" placeholder="Ana" required></label>
+          <label>Tu WhatsApp
+            <span class="phone-field"><span aria-hidden="true">+51</span><input type="tel" name="phone" inputmode="tel" placeholder="900 000 000" maxlength="17" required></span>
+          </label>
+          <label class="check-label"><input id="survey-news" type="checkbox" name="news"> Quiero recibir novedades y saludos de SUMA.</label>
+          <label id="survey-birthday" hidden>Cumpleaños <span class="optional">Opcional</span>
+            <input name="birthday" type="text" inputmode="numeric" placeholder="dd/mm" maxlength="5" disabled>
+          </label>
+          <div class="survey-actions"><button class="button primary" type="submit">Guardar contacto<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+            <button id="survey-skip-contact" class="quiet-button" type="button">Ahora no</button></div>
+        </form>
+      </section>
+      <section class="survey-step survey-done" data-step="done" hidden>
+        <span class="finish-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+        <h2 tabindex="-1">¡Gracias por visitarnos!</h2>
+        <p>Tu respuesta quedó guardada.</p>
+        <a class="quiet-button" href="https://goo.gl/maps/4AVG6g7DEMQpe4V86" target="_blank" rel="noopener noreferrer">Ver SUMA en Google Maps</a>
+        <button class="quiet-button" id="survey-again" type="button">Responder otra vez</button>
+      </section>
+      <p id="survey-error" role="alert" hidden></p>
+    </div>
+  </div>
+</section></main>
+</body>
+</html>

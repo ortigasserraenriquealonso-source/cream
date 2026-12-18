@@ -1,0 +1,109 @@
+.pieces-page .pagehead { margin-bottom: clamp(16px, 3vw, 38px); }
+.pieces-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "controls preview";
+  gap: clamp(28px, 7vw, 100px);
+  max-width: 960px;
+  align-items: center;
+  justify-items: center;
+}
+.pieces-preview { grid-area: preview; width: 100%; }
+.piece-controls { grid-area: controls; width: 100%; max-width: 420px; }
+.piece-controls label { display: block; margin: 0 0 7px; }
+.piece-controls > a + label { margin-top: 24px; }
+.piece-controls input, .piece-controls textarea { font-size: 16px; background: #ffffffe8; }
+.piece-controls .button { min-height: 44px; }
+.piece-controls [role="status"] { margin-block: 8px; }
+.piece-controls [role="status"]:empty { display: none; }
+.piece-link, .piece-message-preview { margin-top: 18px; font-size: 14px; }
+.piece-message-preview summary { width: fit-content; color: var(--blue); cursor: pointer; padding-block: 8px; }
+.piece-message-preview .message { margin-top: 6px; }
+.caritas-cartel {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 440px);
+  aspect-ratio: 4/5;
+  margin: 0 auto;
+  color: var(--blue);
+}
+.caritas-cartel .editorial-logo { position: absolute; inset: 4.5% auto auto 6.5%; width: 5.5cqw; height: 7cqw; border-radius: .65cqw; }
+.caritas-cartel .editorial-logo img { width: 2.9cqw; height: 5.6cqw; }
+.caritas-titulo {
+  position: absolute;
+  z-index: 1;
+  inset: 13% auto auto 6.5%;
+  font: 700 10.7cqw/.83 var(--editorial-heading);
+  letter-spacing: -.075em;
+}
+.suma-editorial .caritas-titulo .editorial-word { display: block; font-size: 12.4cqw; line-height: 1.17; letter-spacing: -.03em; }
+.caritas-arte { position: absolute; inset: 32% auto auto 1%; width: 98%; height: auto; }
+.caritas-horario {
+  position: absolute;
+  inset: auto 6.5% 6% 6.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+}
+.caritas-horario time { font: 700 4.65cqw/1 var(--editorial-heading); letter-spacing: -.04em; }
+.caritas-horario span { font: 600 3.9cqw/1.1 var(--editorial-text); letter-spacing: -.035em; }
+.caritas-exportacion .caritas-cartel { width: 100%; }
+.qr-card {
+  container-type: inline-size;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: max-content 1fr max-content;
+  width: min(100%, 388px);
+  aspect-ratio: 2/3;
+  padding: 7%;
+  margin-inline: auto;
+  background: var(--editorial-cielo), #f6faff;
+  border: 1px solid var(--editorial-line);
+  border-radius: 14px;
+  color: var(--blue);
+  box-shadow: 0 12px 36px #00356614;
+}
+.qr-card .editorial-logo { z-index: 1; width: 11cqw; height: 14cqw; }
+.qr-card .editorial-logo img { width: 5.5cqw; height: 11cqw; }
+.qr-card-art {
+  z-index: -1;
+  position: absolute;
+  inset: 2% 3% auto auto;
+  width: 83%;
+  height: 54%;
+  object-fit: contain;
+  object-position: right center;
+  mask-image: linear-gradient(black 87%, transparent);
+}
+.qr-card-title {
+  align-self: end;
+  width: max-content;
+  padding-right: .13em;
+  margin-bottom: 5.3cqw;
+  font: 700 11cqw/.99 var(--editorial-heading);
+  letter-spacing: -.07em;
+}
+.qr-card-title .editorial-word { display: inline-block; margin-top: .17em; }
+.qr-card-action { display: flex; align-items: center; gap: 5cqw; }
+.qr-card-action p { margin: 0; font: 600 5.5cqw/1.15 var(--editorial-text); }
+.qr-card .qr-slot { width: 47cqw; max-width: none; padding: 0; border-radius: 2px; text-align: center; font: 600 4.4cqw/1.15 var(--editorial-text); }
+.qr-card .qr-slot svg { width: 100%; }
+@media (max-width: 700px) {
+  .pieces-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "controls"; gap: 24px; }
+  .pieces-preview { max-width: 420px; }
+}
+@media print {
+  body.suma-editorial { min-height: auto; background: white; }
+  #print-sheet .qr-card { width: 90mm; height: 135mm; padding: 6.3mm; margin: 0; border-radius: 0; box-shadow: none; break-inside: avoid; }
+  #print-sheet .qr-slot { width: 37mm; }
+}
+
+/* Compose the artwork on the sky before printing for consistent PDF rendering. */
+@media print {
+  #print-sheet .qr-card { background: #f6faff url("assets/editorial/tarjeta-fondo-impresion.jpg") center / 100% 100% no-repeat; }
+  #print-sheet .qr-card-art { display: none; }
+}
