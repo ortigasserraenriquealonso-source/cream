@@ -13,6 +13,10 @@ function createVisitSurvey(page, storagePrefix = visitDemoPrefix, remote = false
   const commentForm = id('survey-comment');
   const contactForm = id('survey-contact');
   const contactBirthday = id('survey-birthday');
+  const venueCategory = id('survey-venue-category');
+  const venueButtons = [...surveyFlow.querySelectorAll('[data-step=venue] [data-category]')];
+  const plaza = 'La plaza o un evento';
+  const multiple = 'Varios espacios';
 
   function blankSurvey() {
     return { stage: 'welcome', key: '', date: '', rating: 0, answers: {}, comment: '', followup: false, contact: null };
@@ -42,16 +46,30 @@ function createVisitSurvey(page, storagePrefix = visitDemoPrefix, remote = false
     contactForm.elements.birthday.disabled = !show;
   }
 
+  function hasVenueQuestion() {
+    return Boolean(venueCategory) && survey.answers.area !== plaza;
+  }
+
   function showSurvey(stage, focus = true) {
     const step = surveySteps.find(node => node.dataset.step === stage);
     survey.stage = stage;
     for (const node of surveySteps) node.hidden = node !== step;
-    const position = questions.indexOf(stage) + 1;
+    const visibleQuestions = hasVenueQuestion() ? questions : questions.filter(question => question !== 'venue');
+    const position = visibleQuestions.indexOf(stage) + 1;
     id('survey-nav').hidden = stage === 'welcome' || stage === 'done';
-    id('survey-progress').value = position || questions.length;
-    id('survey-progress-text').textContent = position ? position + ' de ' + questions.length : 'Últimos detalles';
+    id('survey-progress').max = visibleQuestions.length;
+    id('survey-progress').value = position || visibleQuestions.length;
+    id('survey-progress-text').textContent = position ? position + ' de ' + visibleQuestions.length : 'Últimos detalles';
     surveyError.hidden = true;
 
+    if (stage === 'venue') {
+      const area = survey.answers.area;
+      venueCategory.textContent = area === multiple ? 'Elige el local principal de tu visita.' : area;
+      for (const button of venueButtons) button.hidden = area !== multiple && button.dataset.category !== area;
+    }
+    if (stage === 'done' && remote) {
+      id('survey-private').textContent = survey.comment ? 'Editar mi comentario privado' : 'Dejar un comentario privado';
+    }
     for (const button of step.querySelectorAll('[data-answer]')) {
       const sameArea = stage !== 'area' || (button.dataset.venue || '') === (survey.answers.venue || '');
       button.dataset.chosen = String(button.dataset.answer === survey.answers[stage] && sameArea);
@@ -125,6 +143,7 @@ function createVisitSurvey(page, storagePrefix = visitDemoPrefix, remote = false
 
   id('survey-start').addEventListener('click', () => showSurvey('visit'));
   id('survey-again').addEventListener('click', newSurvey);
+  id('survey-private')?.addEventListener('click', () => showSurvey('comment'));
   id('survey-back').addEventListener('click', () => {
     if (saving) return;
     if (survey.stage === 'contact' && survey.rating === 5) {
@@ -132,20 +151,23 @@ function createVisitSurvey(page, storagePrefix = visitDemoPrefix, remote = false
       return;
     }
     const previous = surveyOrder[surveyOrder.indexOf(survey.stage) - 1];
-    if (previous) showSurvey(previous);
+    if (previous === 'venue' && !hasVenueQuestion()) showSurvey('area');
+    else if (previous) showSurvey(previous);
   });
 
   surveyFlow.addEventListener('click', async event => {
     if (saving) return;
     const option = event.target.closest('[data-answer],[data-score]');
-    if (!option || option.closest('[data-step]').hidden) return;
+    if (!option || option.hidden || option.closest('[data-step]').hidden) return;
     if (option.hasAttribute('data-answer')) {
+      const previous = survey.answers[survey.stage];
       survey.answers[survey.stage] = option.dataset.answer;
       if (survey.stage === 'area') {
         if (option.dataset.venue) survey.answers.venue = option.dataset.venue;
-        else delete survey.answers.venue;
+        else if (!venueCategory || previous !== option.dataset.answer) delete survey.answers.venue;
       }
-      const following = surveyOrder[surveyOrder.indexOf(survey.stage) + 1];
+      let following = surveyOrder[surveyOrder.indexOf(survey.stage) + 1];
+      if (following === 'venue' && !hasVenueQuestion()) following = 'rating';
       if (survey.key && survey.rating) {
         if (!await saveVisit()) return;
       }
@@ -153,7 +175,7 @@ function createVisitSurvey(page, storagePrefix = visitDemoPrefix, remote = false
       return;
     }
     const rating = Number(option.dataset.score);
-    if (await saveVisit({ rating })) showSurvey(rating === 5 ? (remote ? 'done' : 'contact') : 'comment');
+    if (await saveVisit({ rating })) showSurvey(remote ? 'done' : (rating === 5 ? 'contact' : 'comment'));
   });
 
   commentForm.addEventListener('input', () => {

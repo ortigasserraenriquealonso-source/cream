@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../experiencia.css">
   <link rel="stylesheet" href="../editorial.css">
   <script src="../produccion.js" defer></script>
-  <script src="../encuesta.js" defer></script>
+  <script src="../encuesta.js?v=20261218-locales" defer></script>
 </head>
 <body class="suma-editorial" data-public-survey data-production>
   <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol></svg>
@@ -28,7 +28,7 @@
         <button class="survey-back" type="button" id="survey-back" aria-label="Volver al paso anterior"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
         <div class="survey-progress">
           <span id="survey-progress-text"></span>
-          <progress id="survey-progress" max="6" value="0" aria-label="Progreso de la encuesta"></progress>
+          <progress id="survey-progress" max="7" value="0" aria-label="Progreso de la encuesta"></progress>
         </div>
       </div>
       <section class="survey-step survey-welcome" data-step="welcome">
@@ -49,9 +49,39 @@
       <h2 tabindex="-1">¿Qué disfrutaste más?</h2>
       <div class="survey-options"><button class="survey-option" type="button" data-answer="La comida y las bebidas">La comida y las bebidas<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="El ambiente">El ambiente<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La atención">La atención<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Los espacios para la familia">Los espacios para la familia<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La variedad de locales">La variedad de locales<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Otro">Otro<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
     </section><section class="survey-step" data-step="area" hidden>
-      <h2 tabindex="-1">¿Qué local o espacio visitaste?</h2>
-      <div class="survey-options"><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares">Restaurantes, cafés o bares<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entretenimiento familiar">Entretenimiento familiar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar">Gimnasio o bienestar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Tiendas y servicios">Tiendas y servicios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La plaza o un evento">La plaza o un evento<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Varios espacios">Varios espacios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div><details class="survey-venues"><summary>Elegir un local</summary><div class="survey-options"><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Barbol">Barbol<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar" data-venue="Clinilar">Clinilar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="D’ Bandera">D’ Bandera<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entretenimiento familiar" data-venue="El Cuarto de Vale">El Cuarto de Vale<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Errante">Errante<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="La Piettra">La Piettra<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Tiendas y servicios" data-venue="Lavarela">Lavarela<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Morrop">Morrop<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Tostao Café">Tostao Café<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar" data-venue="World Light">World Light<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares" data-venue="Patronal">Patronal<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div></details>
+      <h2 tabindex="-1">¿Qué tipo de local o espacio visitaste?</h2>
+      <div class="survey-options"><button class="survey-option" type="button" data-answer="Restaurantes, cafés o bares">Restaurantes, cafés o bares<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Entretenimiento familiar">Entretenimiento familiar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Gimnasio o bienestar">Gimnasio o bienestar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Tiendas y servicios">Tiendas y servicios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="La plaza o un evento">La plaza o un evento<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button><button class="survey-option" type="button" data-answer="Varios espacios">Varios espacios<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button></div>
     </section>
+      <section class="survey-step" data-step="venue" hidden>
+        <h2 tabindex="-1">¿Qué local visitaste?</h2>
+        <p class="muted" id="survey-venue-category"></p>
+        <div class="survey-options">
+          <button class="survey-option" type="button" data-answer="All Protein" data-venue="All Protein" data-category="Restaurantes, cafés o bares">All Protein<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Avelindo" data-venue="Avelindo" data-category="Restaurantes, cafés o bares">Avelindo<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Barbol" data-venue="Barbol" data-category="Restaurantes, cafés o bares">Barbol<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Clinilar" data-venue="Clinilar" data-category="Gimnasio o bienestar">Clinilar<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="D’ Bandera" data-venue="D’ Bandera" data-category="Restaurantes, cafés o bares">D’ Bandera<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="EFI" data-venue="EFI" data-category="Gimnasio o bienestar">EFI<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="El Cuarto de Vale" data-venue="El Cuarto de Vale" data-category="Entretenimiento familiar">El Cuarto de Vale<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="EloHim" data-venue="EloHim" data-category="Gimnasio o bienestar">EloHim<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Errante" data-venue="Errante" data-category="Restaurantes, cafés o bares">Errante<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="InnerYou" data-venue="InnerYou" data-category="Gimnasio o bienestar">InnerYou<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Joseph Beauty Lounge" data-venue="Joseph Beauty Lounge" data-category="Gimnasio o bienestar">Joseph Beauty Lounge<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="La Piettra" data-venue="La Piettra" data-category="Restaurantes, cafés o bares">La Piettra<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Lavarela" data-venue="Lavarela" data-category="Tiendas y servicios">Lavarela<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Morrop" data-venue="Morrop" data-category="Restaurantes, cafés o bares">Morrop<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Mr. Sushi" data-venue="Mr. Sushi" data-category="Restaurantes, cafés o bares">Mr. Sushi<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Natural Time" data-venue="Natural Time" data-category="Tiendas y servicios">Natural Time<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Oakberry" data-venue="Oakberry" data-category="Restaurantes, cafés o bares">Oakberry<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Patronal" data-venue="Patronal" data-category="Restaurantes, cafés o bares">Patronal<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Pitch Coworking" data-venue="Pitch Coworking" data-category="Tiendas y servicios">Pitch Coworking<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Qarbón" data-venue="Qarbón" data-category="Restaurantes, cafés o bares">Qarbón<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Tostao Café" data-venue="Tostao Café" data-category="Restaurantes, cafés o bares">Tostao Café<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="Voilá" data-venue="Voilá" data-category="Entretenimiento familiar">Voilá<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="World Light" data-venue="World Light" data-category="Gimnasio o bienestar">World Light<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+          <button class="survey-option" type="button" data-answer="">No aparece o no lo recuerdo<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></button>
+        </div>
+      </section>
       <section class="survey-step survey-rating" data-step="rating" hidden>
         <h2 tabindex="-1">¿Cuántas estrellas nos das?</h2>
         <div class="survey-stars" role="group" aria-label="Califica de 1 a 5 estrellas">
@@ -88,8 +118,9 @@
       <section class="survey-step survey-done" data-step="done" hidden>
         <span class="finish-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
         <h2 tabindex="-1">¡Gracias por visitarnos!</h2>
-        <p>Tu respuesta quedó guardada.</p>
-        <a class="quiet-button" href="https://goo.gl/maps/4AVG6g7DEMQpe4V86" target="_blank" rel="noopener noreferrer">Ver SUMA en Google Maps</a>
+        <p>Tu valoración quedó guardada.</p>
+        <a class="button primary" href="https://g.page/r/CVfixJFcmnxH/review/" target="_blank" rel="noopener noreferrer">Escribir reseña en Google<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <button class="quiet-button" id="survey-private" type="button">Dejar un comentario privado</button>
         <button class="quiet-button" id="survey-again" type="button">Responder otra vez</button>
       </section>
       <p id="survey-error" role="alert" hidden></p>
