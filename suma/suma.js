@@ -692,15 +692,14 @@ function renderMessage(form) {
   const campaign = form.dataset.campaign;
   let message = '¡Hola, ' + name + '! ';
   if (campaign === 'cumple') {
-    message += 'Todo el equipo de SUMA te desea un feliz cumpleaños. Ojalá encuentres un momento para celebrar con quienes más quieres. ¡Te esperamos en SUMA!';
+    message += 'Se acerca tu cumpleaños y en SUMA queremos celebrarlo contigo. Te esperamos con un postre de cortesía en Tostao Café. Muestra este mensaje al llegar.';
   } else {
     const benefit = fields.get('benefit').trim();
     const expiry = fields.get('expiry');
-    message += 'Gracias por contarnos cómo te fue en SUMA. Tu opinión nos ayuda a mejorar la experiencia de cada visita.';
+    message += 'Gracias por contarnos cómo te fue en SUMA. Tu opinión nos ayuda a mejorar cada visita. ¡Te esperamos pronto!';
     if (benefit) message += '\n\nQueremos agradecerte con este beneficio: ' + benefit + '.';
     if (benefit && expiry) message += ' Válido hasta el ' + displayDate(expiry + 'T12:00:00-05:00') + '.';
   }
-  message += '\n\nAv. Miguel Grau 850, Chiclayo\nhttps://sumachiclayo.pe/';
   id(campaign + '-message').textContent = message;
   id(campaign + '-status').textContent = '';
 }
